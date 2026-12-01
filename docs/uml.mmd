@@ -1,0 +1,178 @@
+classDiagram
+  direction TB
+
+  class Usuario {
+    <<abstract>>
+    +id: string
+    +nome: string
+    +email: string
+    -senhaHash: string
+    +ativo: boolean
+    +autenticar(senha) void
+    +podeExecutar(acao)* boolean
+    +podeOperar(impressora)* boolean
+    +autorizarDesconto(pct)* void
+  }
+  class Operador {
+    +turno: Turno
+    +impressorasAtribuidas: string[]
+    +podeExecutar(acao) boolean
+    +podeOperar(impressora) boolean
+    +autorizarDesconto(pct) void
+  }
+  class Administrador {
+    +limiteDescontoPct: int
+    +podeExecutar(acao) boolean
+    +podeOperar(impressora) boolean
+    +autorizarDesconto(pct) void
+  }
+  Usuario <|-- Operador
+  Usuario <|-- Administrador
+
+  class Impressora {
+    <<abstract>>
+    +nome: string
+    +volume: Volume
+    +tempMaxBico: int
+    +extrusoraDireta: boolean
+    +horasDesdeManutencao: number
+    +limiteHorasManutencao: int
+    +status: StatusImpressora
+    +aceita(peca) boolean
+    +estimarTempo(peca, filamentos) int
+    +calcularDesperdicio(peca)* int
+    +registrarHoras(h) void
+    +garantirDisponivel() void
+  }
+  class ImpressoraMonocromatica {
+    +tempoTrocaManualMin: int
+    +aceita(peca) boolean
+    +calcularDesperdicio(peca) int
+  }
+  class ImpressoraMulticor {
+    +numeroSlots: int
+    +purgaPorTrocaG: int
+    +aceita(peca) boolean
+    +calcularDesperdicio(peca) int
+  }
+  Impressora <|-- ImpressoraMonocromatica
+  Impressora <|-- ImpressoraMulticor
+
+  class Filamento {
+    <<abstract>>
+    +marca: string
+    +cor: string
+    +pesoRestanteG: int
+    +custoKgCentavos: int
+    +abertoEm: Date
+    +ultimaSecagem: Date
+    +validarUso(impressora)* void
+    +fatorTempo() number
+    +debitar(g) void
+    +custo(g) int
+    +registrarSecagem() void
+  }
+  class FilamentoPLA {
+    +diasMaxAberto: int
+    +validarUso(impressora) void
+  }
+  class FilamentoPETG {
+    +horasValidadeSecagem: int
+    +tempBicoMin: int
+    +validarUso(impressora) void
+    +fatorTempo() number
+  }
+  class FilamentoTPU {
+    +durezaShore: int
+    +fatorVelocidade: number
+    +validarUso(impressora) void
+    +fatorTempo() number
+  }
+  Filamento <|-- FilamentoPLA
+  Filamento <|-- FilamentoPETG
+  Filamento <|-- FilamentoTPU
+
+  class Cliente {
+    +nome: string
+    +contato: string
+    +pedidos: string[]
+    +temPedidoAberto(pedidos) boolean
+  }
+  class Peca {
+    +nome: string
+    +dimensoes: Volume
+    +tempoBaseMin: int
+    +materialExigido: Material
+    +gramasPorCor: GramasPorCor[]
+    +trocasDeCor: int
+    +precoCentavos: int
+    +cabeEm(volume) boolean
+    +totalGramas() int
+    +numeroCores() int
+  }
+  class Pedido {
+    +prazo: Date
+    +descontoPct: int
+    +status: StatusPedido
+    +precisaRevisao: boolean
+    +adicionarItem(peca, qtd) ItemPedido
+    +aplicarDesconto(pct, usuario) void
+    +total() int
+    +atualizarProgresso() void
+    +cancelar(usuario, trabalhos) void
+    +entregar() void
+  }
+  class ItemPedido {
+    +quantidade: int
+    +concluidas: int
+    +precoUnitarioCentavos: int
+    +registrarConclusao() void
+    +pendentes() int
+  }
+  class TrabalhoImpressao {
+    +status: StatusTrabalho
+    +tentativa: int
+    +inicio: Date
+    +fim: Date
+    +tempoEstimadoMin: int
+    +iniciar(ctx) void
+    +concluirImpressao(usuario, impressora, filamentos) void
+    +finalizar(usuario, pedido) void
+    +falhar(usuario, motivo, pct, ctx) RegistroFalha
+    +reenfileirar(usuario) void
+    +cancelar(usuario, impressora) void
+  }
+  class AlocacaoFilamento {
+    +cor: string
+    +gramasPrevistas: int
+    +gramasConsumidas: int
+    +validar(filamento, impressora, material) void
+    +consumir(pct, filamento) int
+  }
+  class Manutencao {
+    +tipo: TipoManutencao
+    +data: Date
+    +responsavel: string
+    +horasNoMomento: number
+    +observacao: string
+    +aplicar(impressora) void
+  }
+  class RegistroFalha {
+    +motivo: MotivoFalha
+    +progressoPct: int
+    +gramasPerdidas: int
+    +data: Date
+    +custoPerdido() int
+  }
+
+  Cliente "1" --> "0..*" Pedido : faz
+  Pedido "1" *-- "1..*" ItemPedido : itens
+  ItemPedido "0..*" --> "1" Peca
+  ItemPedido "1" --> "0..*" TrabalhoImpressao : gera
+  TrabalhoImpressao "0..*" --> "1" Impressora : roda em
+  TrabalhoImpressao "1" *-- "1..*" AlocacaoFilamento : alocacoes
+  AlocacaoFilamento "0..*" --> "1" Filamento
+  TrabalhoImpressao "1" --> "0..*" RegistroFalha : falhas
+  Impressora "1" --> "0..*" Manutencao : historico
+  Operador "0..*" -- "0..*" Impressora : atribuicao
+  TrabalhoImpressao "0..*" --> "0..1" Operador : operador

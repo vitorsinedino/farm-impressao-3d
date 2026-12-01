@@ -1,0 +1,13 @@
+stateDiagram-v2
+  [*] --> NA_FILA
+  NA_FILA --> IMPRIMINDO : iniciar(operador)
+  IMPRIMINDO --> POS_PROCESSAMENTO : concluirImpressao()
+  POS_PROCESSAMENTO --> CONCLUIDO : finalizar()
+  IMPRIMINDO --> FALHOU : falhar(motivo, progressoPct)
+  POS_PROCESSAMENTO --> FALHOU : falhar(motivo, progressoPct)
+  FALHOU --> NA_FILA : reenfileirar() [tentativa < 3]
+  FALHOU --> CANCELADO : automático [3a falha]
+  NA_FILA --> CANCELADO : cancelar(usuario)
+  IMPRIMINDO --> CANCELADO : cancelar(usuario) [só Administrador]
+  CONCLUIDO --> [*]
+  CANCELADO --> [*]
