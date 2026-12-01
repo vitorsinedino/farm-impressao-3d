@@ -21,19 +21,27 @@ interface DadosUsuario {
 
 export abstract class Usuario {
   readonly id: string
-  nome: string
-  email: string
-  senhaHash: string
-  ativo: boolean
+  readonly nome: string
+  readonly email: string
+  private _senhaHash: string
+  private _ativo: boolean
   abstract readonly tipo: TipoUsuario
+
+  get senhaHash(): string {
+    return this._senhaHash
+  }
+
+  get ativo(): boolean {
+    return this._ativo
+  }
 
   constructor(d: DadosUsuario) {
     this.id = d.id ?? novoId()
     this.nome = exigirTexto(d.nome, 'Nome')
     this.email = Usuario.normalizarEmail(d.email)
     exigir(d.senhaHash, 'Senha é obrigatória')
-    this.senhaHash = d.senhaHash
-    this.ativo = d.ativo ?? true
+    this._senhaHash = d.senhaHash
+    this._ativo = d.ativo ?? true
   }
 
   /** O login é um e-mail ou um nome de usuário simples (ex.: professor). */
@@ -48,13 +56,21 @@ export abstract class Usuario {
     return bcrypt.hashSync(senha, 10)
   }
 
+  desativar(): void {
+    this._ativo = false
+  }
+
+  reativar(): void {
+    this._ativo = true
+  }
+
   definirSenha(senha: string): void {
-    this.senhaHash = Usuario.gerarHash(senha)
+    this._senhaHash = Usuario.gerarHash(senha)
   }
 
   /** Confere a senha e se o usuário está ativo. */
   autenticar(senha: string): void {
-    if (!this.ativo || !bcrypt.compareSync(senha, this.senhaHash)) {
+    if (!this._ativo || !bcrypt.compareSync(senha, this._senhaHash)) {
       throw new CredenciaisInvalidasError()
     }
   }
@@ -65,14 +81,14 @@ export abstract class Usuario {
 
   /** Lança AcessoNegadoError se o perfil não pode executar a ação. */
   garantir(acao: Acao): void {
-    if (!this.ativo) throw new AcessoNegadoError('Usuário inativo')
+    if (!this._ativo) throw new AcessoNegadoError('Usuário inativo')
     if (!this.podeExecutar(acao)) {
       throw new AcessoNegadoError(`O perfil ${this.tipo} não pode executar ${acao}`)
     }
   }
 
   toJSON(): Record<string, unknown> {
-    return { tipo: this.tipo, id: this.id, nome: this.nome, email: this.email, senhaHash: this.senhaHash, ativo: this.ativo }
+    return { tipo: this.tipo, id: this.id, nome: this.nome, email: this.email, senhaHash: this._senhaHash, ativo: this._ativo }
   }
 
   /** Versão segura para enviar ao front (sem o hash). */
@@ -107,14 +123,18 @@ const ACOES_OPERADOR = new Set<Acao>([
 
 export class Operador extends Usuario {
   readonly tipo = 'OPERADOR' as const
-  turno: Turno
-  impressorasAtribuidas: string[]
+  readonly turno: Turno
+  private _impressorasAtribuidas: string[]
+
+  get impressorasAtribuidas(): string[] {
+    return [...this._impressorasAtribuidas]
+  }
 
   constructor(d: DadosUsuario & { turno: Turno; impressorasAtribuidas?: string[] }) {
     super(d)
     exigir(Object.values(Turno).includes(d.turno), 'Turno inválido')
     this.turno = d.turno
-    this.impressorasAtribuidas = [...new Set(d.impressorasAtribuidas ?? [])]
+    this._impressorasAtribuidas = [...new Set(d.impressorasAtribuidas ?? [])]
   }
 
   podeExecutar(acao: Acao): boolean {
@@ -123,7 +143,7 @@ export class Operador extends Usuario {
 
   /** RN14: operador só opera as impressoras atribuídas a ele. */
   podeOperar(impressora: Impressora): boolean {
-    return this.impressorasAtribuidas.includes(impressora.id)
+    return this._impressorasAtribuidas.includes(impressora.id)
   }
 
   autorizarDesconto(_pct: number): void {
@@ -131,21 +151,21 @@ export class Operador extends Usuario {
   }
 
   atribuirImpressoras(ids: string[]): void {
-    this.impressorasAtribuidas = [...new Set(ids)]
+    this._impressorasAtribuidas = [...new Set(ids)]
   }
 
   desatribuirImpressora(id: string): void {
-    this.impressorasAtribuidas = this.impressorasAtribuidas.filter((i) => i !== id)
+    this._impressorasAtribuidas = this._impressorasAtribuidas.filter((i) => i !== id)
   }
 
   override toJSON() {
-    return { ...super.toJSON(), turno: this.turno, impressorasAtribuidas: this.impressorasAtribuidas }
+    return { ...super.toJSON(), turno: this.turno, impressorasAtribuidas: this._impressorasAtribuidas }
   }
 }
 
 export class Administrador extends Usuario {
   readonly tipo = 'ADMINISTRADOR' as const
-  limiteDescontoPct: number
+  readonly limiteDescontoPct: number
 
   constructor(d: DadosUsuario & { limiteDescontoPct: number }) {
     super(d)
