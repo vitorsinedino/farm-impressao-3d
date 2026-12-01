@@ -8,7 +8,7 @@
 | _Integrante 4_ | _preencher_ |
 
 - Repositório: https://github.com/vitorsinedino/farm-impressao-3d
-- Sistema no ar (Railway): __URL_RAILWAY__
+- Sistema no ar (Railway): https://farm-impressao-3d-production.up.railway.app
 
 Sistema para uma farm de impressão 3D controlar pedidos de clientes, a fila de trabalhos de impressão, as impressoras (com manutenção por horas de uso) e os carretéis de filamento (com regras de umidade e compatibilidade por material). As regras de negócio vivem dentro das entidades; os services só buscam, chamam e salvam.
 
