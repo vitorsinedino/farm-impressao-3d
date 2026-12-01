@@ -36,9 +36,10 @@ export abstract class Usuario {
     this.ativo = d.ativo ?? true
   }
 
+  /** O login é um e-mail ou um nome de usuário simples (ex.: professor). */
   static normalizarEmail(email: string): string {
-    const e = exigirTexto(email, 'E-mail').toLowerCase()
-    exigir(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e), 'E-mail inválido')
+    const e = exigirTexto(email, 'Login').toLowerCase()
+    exigir(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) || /^[a-z0-9._-]{3,40}$/.test(e), 'Login inválido: use um e-mail ou um nome de usuário')
     return e
   }
 

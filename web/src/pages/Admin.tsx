@@ -231,8 +231,8 @@ function FormUsuario({ inicial, aoFechar, aoSalvar }: { inicial: any; aoFechar: 
       <Campo rotulo="Nome">
         <Entrada value={f.nome} onChange={(e) => set('nome', e.target.value)} />
       </Campo>
-      <Campo rotulo="E-mail">
-        <Entrada type="email" value={f.email} onChange={(e) => set('email', e.target.value)} />
+      <Campo rotulo="E-mail ou usuário">
+        <Entrada type="text" autoCapitalize="none" value={f.email} onChange={(e) => set('email', e.target.value)} />
       </Campo>
       <Campo rotulo={novo ? 'Senha' : 'Nova senha (em branco mantém a atual)'}>
         <Entrada type="password" autoComplete="new-password" value={f.senha} onChange={(e) => set('senha', e.target.value)} />

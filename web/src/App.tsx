@@ -78,7 +78,7 @@ export default function App() {
                   to={m.para}
                   end={m.para === '/'}
                   className={({ isActive }) =>
-                    `flex min-h-11 min-w-0 flex-[1_1_150px] items-center gap-3 rounded-md px-3 text-sm font-medium no-underline ${isActive ? 'bg-primaria-suave text-[#0d5cab] hover:text-[#0d5cab]' : 'text-texto-2 hover:bg-cinza-suave hover:text-texto'}`
+                    `flex min-h-11 min-w-0 flex-[1_1_130px] items-center gap-3 rounded-md px-3 text-sm font-medium no-underline ${isActive ? 'bg-primaria-suave text-[#0d5cab] hover:text-[#0d5cab]' : 'text-texto-2 hover:bg-cinza-suave hover:text-texto'}`
                   }
                 >
                   <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="shrink-0">

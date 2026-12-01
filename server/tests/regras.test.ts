@@ -325,3 +325,12 @@ describe('Reidratação (toJSON/fromJSON mantém o polimorfismo)', () => {
     expect(Usuario.fromJSON(JSON.parse(JSON.stringify(c.operador))).podeOperar(c.mono)).toBe(true)
   })
 })
+
+describe('Login por nome de usuário', () => {
+  it('aceita e-mail ou usuário simples e recusa texto com espaço', async () => {
+    const { Usuario } = await import('../src/domain/index.js')
+    expect(Usuario.normalizarEmail('Professor')).toBe('professor')
+    expect(Usuario.normalizarEmail('a@b.com')).toBe('a@b.com')
+    expect(() => Usuario.normalizarEmail('nome com espaço')).toThrow()
+  })
+})

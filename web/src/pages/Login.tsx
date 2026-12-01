@@ -40,8 +40,8 @@ export default function Login({ aoEntrar }: { aoEntrar: (u: UsuarioLogado) => vo
         <form onSubmit={entrar} className="flex flex-col gap-4 rounded-lg border-b-[3px] border-primaria bg-white p-6 shadow-cartao">
           <h1 className="m-0 text-xl font-medium">Entrar</h1>
           <AlertaErro erro={erro} />
-          <Campo rotulo="E-mail">
-            <Entrada type="email" autoComplete="username" placeholder="voce@farm.com" value={email} onChange={(e) => setEmail(e.target.value)} required />
+          <Campo rotulo="E-mail ou usuário">
+            <Entrada type="text" autoCapitalize="none" autoCorrect="off" spellCheck={false} autoComplete="username" placeholder="voce@farm.com" value={email} onChange={(e) => setEmail(e.target.value)} required />
           </Campo>
           <Campo rotulo="Senha">
             <Entrada type="password" autoComplete="current-password" placeholder="Sua senha" value={senha} onChange={(e) => setSenha(e.target.value)} required />
