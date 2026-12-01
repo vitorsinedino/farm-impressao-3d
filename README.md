@@ -11,7 +11,7 @@
 - Sistema no ar (Railway): https://farm-impressao-3d-production.up.railway.app
 - Como rodar localmente: [passo a passo abaixo](#como-rodar-localmente-passo-a-passo)
 
-Sistema para uma farm de impressão 3D controlar pedidos de clientes, a fila de trabalhos de impressão, as impressoras (com manutenção por horas de uso) e os carretéis de filamento (com regras de umidade e compatibilidade por material). As regras de negócio vivem dentro das entidades; os services só buscam, chamam e salvam.
+Sistema para uma farm de impressão 3D controlar pedidos de clientes, a fila de trabalhos de impressão, as impressoras (com manutenção por horas de uso) e os carretéis de filamento (com regras de umidade e compatibilidade por material). As regras de negócio vivem dentro das entidades; as classes de serviço só buscam os objetos, chamam o método da entidade e salvam.
 
 ## Como rodar localmente (passo a passo)
 
@@ -48,7 +48,7 @@ npm install
 npm start
 ```
 
-Na primeira vez o `npm start` gera o build do front e do servidor (leva alguns segundos) e depois mostra `Farm 3D no ar em http://localhost:3000`.
+Na primeira vez o `npm start` compila a interface e o servidor (leva alguns segundos) e depois mostra `Farm 3D no ar em http://localhost:3000`.
 
 ### 4. Abrir no navegador
 
@@ -78,8 +78,8 @@ São 40 testes (Vitest) cobrindo as 16 regras de negócio, cada transição de e
 ### Outros comandos
 
 ```bash
-npm run dev        # API com recarga automática em :3000 e front com Vite em :5173
-npm run typecheck  # checagem de tipos do servidor e do front
+npm run dev        # API com recarga automática em :3000 e interface com Vite em :5173
+npm run typecheck  # checagem de tipos do servidor e da interface
 ```
 
 Variáveis de ambiente opcionais: `PORT` (3000), `DATA_DIR` (`./data`), `JWT_SECRET` (gerado e salvo em `DATA_DIR` se ausente), `ADMIN_EMAIL` + `ADMIN_PASSWORD` + `ADMIN_NOME` (cria um administrador inicial), `SEED_DEMO=false` (sobe só a frota e o estoque, sem pedidos de demonstração), `LIMITE_ESTOQUE_BAIXO_G` (250).
@@ -90,16 +90,41 @@ Variáveis de ambiente opcionais: `PORT` (3000), `DATA_DIR` (`./data`), `JWT_SEC
 - **Estoque (166 carretéis de 1 kg):** 56 de PLA (verde, verde oliva, vermelho, vermelho bombeiro, prata, azul, amarelo, laranja, bege, dourado e marrom) e 110 de PETG (20 laranja, 20 amarelo, 10 verde, 20 branco, 10 preto, 10 cinza, 10 marrom e 10 caucasiano), com marca e custo por kg do histórico de compras. Carretel lacrado começa sem data de abertura e PETG começa sem secagem registrada, então precisa de secagem antes do primeiro uso (RN03).
 - **Demonstração:** clientes, peças, pedidos e trabalhos em vários estados (imprimindo, em inspeção, falhou, cancelado na terceira falha), horas de uso perto do limite de manutenção em algumas máquinas, KX-10 e A1-05 em manutenção e M-04 desativada.
 
+## Requisitos da atividade e onde estão no projeto
+
+| Requisito (Atividade Unidade 03) | Como foi atendido | Onde ver |
+| --- | --- | --- |
+| 1. Mínimo de 10 classes | 18 classes de domínio, sem contar enums, serviços, controllers e repositórios | `server/src/domain/`, seção Classes |
+| 1.a Encapsulamento de todas as entidades | Todo o estado das entidades é privado (`_status`, `_pesoRestanteG`, `_horasDesdeManutencao`...) e só é lido por getters; ele muda apenas por métodos que aplicam as regras (`iniciar()`, `debitar()`, `registrarHoras()`, `aplicarDesconto()`...). Atributos de cadastro são `readonly` e listas são devolvidas como cópia | `server/src/domain/*.ts`, sinal `-` no UML |
+| 1.b Polimorfismo (mínimo 2) | 3 situações ligadas a regras: material, máquina e perfil | Seção Polimorfismo |
+| 1.c Mínimo de 10 regras de negócio | 16 regras (RN01 a RN16), todas com teste automatizado | Seção Regras de negócio, `server/tests/regras.test.ts` |
+| 1.d Regras identificadas e não implementadas | 8 regras listadas | Seção Regras identificadas e não implementadas |
+| 1.e Operações entre várias classes | `TrabalhoImpressao.iniciar()` usa Usuario, Impressora, Peca, Pedido, Filamento e AlocacaoFilamento; `Pedido.cancelar()` cancela os trabalhos em cascata; `falhar()` gera um RegistroFalha e debita os carretéis | `server/src/domain/TrabalhoImpressao.ts`, `Pedido.ts` |
+| 1.f.i Exceções personalizadas | 13 exceções filhas de `ErroDeDominio`, cada uma com código e status HTTP | `server/src/domain/erros/`, seção Exceções |
+| 1.f.ii Validação de dados com exceções | Os construtores das entidades e os esquemas Zod lançam `ValidacaoError`, e a tela mostra a mensagem | `server/src/domain/util.ts`, `server/src/controllers/schemas.ts` |
+| 1.g Diagrama de classes UML | Todas as 18 classes, relações, multiplicidades e visibilidade dos atributos | `docs/uml.png` (fonte `docs/uml.mmd`) |
+| 1.h Salvar em arquivos e carregar ao iniciar | Cada coleção é gravada em `data/*.json` e carregada quando a aplicação sobe | `server/src/repositories/JsonRepositorio.ts` |
+| 1.i Classe com estado dinâmico | `TrabalhoImpressao` com 6 estados e 9 transições, e salto fora do diagrama lança `TransicaoInvalidaError`. `Pedido` e `Impressora` também têm estados | Seção Estados do TrabalhoImpressao, `docs/estados.png` |
+| 1.j Autenticação e autorização (2 perfis) | Login com senha (bcrypt) e sessão em cookie; perfis Administrador e Operador com permissões diferentes, conferidas na rota e na entidade | `server/src/auth/`, `server/src/domain/Usuario.ts` |
+| 1.k 5 situações de risco | Situação, problema, impacto e mitigação, cada uma ligada a classes do código | Seção Situações de risco |
+| 1.l Mínimo de 15 funcionalidades, 7 além do CRUD | 21 funcionalidades, 15 delas além do CRUD (F07 a F21) | Seção Funcionalidades e permissões |
+| 2.a Sistema funcionando | No ar no Railway e rodando localmente com `npm install` e `npm start` | Links no topo deste arquivo |
+| 2.b Interação com o usuário | Interface gráfica web com formulários, filtros e diálogos | Telas listadas na seção API |
+| Obs. 1 Herança de classes próprias | As 3 hierarquias (Usuario, Impressora, Filamento) são do projeto; as exceções herdam de `Error`, mas não foram contadas | `server/src/domain/` |
+| Obs. 3 Filhas com membros próprios | Toda classe filha tem atributos e comportamentos próprios | Tabela de classes |
+| Obs. 4 Polimorfismo com regra de negócio | `validarUso()`, `aceita()`, `calcularDesperdicio()`, `estimarTempo()` e `podeExecutar()` decidem regras do negócio | Seção Polimorfismo |
+| Obs. 5 Enums não contados | Os 8 enums ficam fora da contagem de 18 classes | `server/src/domain/enums.ts` |
+
 ## Arquitetura
 
-Um único serviço: Express com TypeScript serve a API em `/api` e o build do React como estático, então não há CORS e é um deploy só.
+Um único serviço: o Express com TypeScript serve a API em `/api` e a interface React já compilada como arquivos estáticos, então não há CORS e é uma publicação só.
 
 | Camada | Escolha | Motivo |
 | --- | --- | --- |
-| Backend | Node + TypeScript + Express 5 | Tipagem nas regras e erros assíncronos tratados pelo Express |
-| Front | React + Vite + Tailwind, servido pelo Express | Um deploy só |
+| Servidor | Node + TypeScript + Express 5 | Tipagem nas regras e erros assíncronos tratados pelo Express |
+| Interface | React + Vite + Tailwind, servida pelo Express | Uma publicação só |
 | Persistência | Arquivos JSON em `DATA_DIR` (Volume em `/data` no Railway) | Roda com `npm install && npm start`, sem banco |
-| Autenticação | JWT em cookie httpOnly + bcrypt | Suficiente para 2 perfis |
+| Autenticação | Token JWT em cookie httpOnly + senha com bcrypt | Suficiente para 2 perfis |
 | Validação de entrada | Zod nos controllers | Erro de formato vira `ValidacaoError` antes do domínio |
 | Testes | Vitest | Garante as regras antes da apresentação |
 | UML | Mermaid em `docs/` + PNG exportado | Versionado junto com o código |
@@ -110,9 +135,9 @@ server/src/
   domain/erros/    exceções personalizadas (ErroDeDominio e 13 filhas)
   repositories/    Repositorio<T> e JsonRepositorio<T> (gravação atômica + backup)
   services/        casos de uso que envolvem várias classes
-  controllers/     rotas HTTP, schemas Zod e middleware de erros
-  auth/            login, cookie e middleware de autorização
-  seed.ts          administrador inicial e dados de demonstração
+  controllers/     rotas HTTP, esquemas Zod e o tratador único de erros
+  auth/            login, sessão e verificação de permissão nas rotas
+  seed.ts          carga inicial: frota, estoque, administrador e demonstração
 server/tests/      testes Vitest
 web/src/           React (8 telas)
 docs/              UML (classes e estados)
@@ -121,7 +146,8 @@ data/              arquivos JSON (fora do git)
 
 Decisões de modelagem:
 
-- **Regra dentro da entidade.** `trabalho.iniciar()` valida e muda o estado; o service só busca, chama e salva.
+- **Regra dentro da entidade.** `trabalho.iniciar()` valida e muda o estado; o serviço só busca, chama e salva.
+- **Encapsulamento.** O estado de cada entidade fica em campos privados com getters, e nenhuma classe de fora consegue alterar status, peso, horas ou itens sem passar pelo método que aplica a regra. Atributos de cadastro são `readonly`; para editar um cadastro o serviço recria a entidade pelo construtor, que valida tudo de novo.
 - **Reidratação das subclasses.** Cada entidade tem `toJSON()` e `fromJSON()`. Subclasses gravam o campo `tipo`, então ao recarregar o arquivo cada objeto volta como `FilamentoPETG`, `ImpressoraMulticor`, `Operador` etc. e o polimorfismo continua funcionando.
 - **Leituras isoladas.** O repositório guarda JSON e devolve uma instância nova a cada leitura. Se uma regra falha no meio de um caso de uso, nada fica alterado sem salvar.
 - **Gravação atômica.** Escreve num `.tmp`, guarda a versão anterior como `.bak` e renomeia. Se o arquivo principal estiver corrompido, a carga usa o backup.
@@ -229,7 +255,7 @@ Qualquer outro salto lança `TransicaoInvalidaError`. Pedido: ABERTO → EM_PROD
 
 ## Exceções personalizadas
 
-Todas herdam de `ErroDeDominio` (com `codigo` e `statusHttp`), e um middleware único do Express converte cada uma em JSON `{ erro: { codigo, tipo, mensagem } }`. O front mostra o nome da exceção e a mensagem num aviso na tela.
+Todas herdam de `ErroDeDominio` (com `codigo` e `statusHttp`), e um tratador único de erros do Express converte cada uma em JSON `{ erro: { codigo, tipo, mensagem } }`. A interface mostra a mensagem e o nome da exceção num aviso na tela.
 
 | Exceção | Quando | HTTP |
 | --- | --- | --- |
@@ -274,7 +300,7 @@ Todas herdam de `ErroDeDominio` (com `codigo` e `statusHttp`), e um middleware �
 | F20 | Relatório de consumo e custo de material por pedido | Regra | Administrador |
 | F21 | Relatório de falhas por impressora e alerta de estoque baixo | Regra | Administrador |
 
-A autorização acontece em dois níveis: o middleware `exigir(acao)` barra a rota pelo perfil, e a entidade confere de novo com `usuario.podeExecutar(acao)` e `podeOperar(impressora)`.
+A autorização acontece em dois níveis: a verificação `exigir(acao)` barra a rota pelo perfil, e a entidade confere de novo com `usuario.podeExecutar(acao)` e `podeOperar(impressora)`.
 
 ## API
 
@@ -305,14 +331,14 @@ Telas: Login, Painel, Fila de trabalhos, Pedidos (lista e detalhe), Impressoras,
 | # | Situação | Problema | Impacto | Mitigação | Classes |
 | --- | --- | --- | --- | --- | --- |
 | 1 | Dois operadores iniciam, ao mesmo tempo, trabalhos que usam o mesmo carretel com 300 g restantes | `iniciar()` confere o peso e só depois grava; as duas requisições passam na conferência | Dois trabalhos de 200 g rodam e um acaba sem filamento no meio da impressão | Hoje o caso de uso é síncrono num único processo Node, então as requisições são serializadas; com mais de uma instância, um campo `versao` no Filamento faz a segunda gravação ser recusada com `FilamentoInsuficienteError` (e a reserva de filamento da lista de não implementadas resolve de vez) | TrabalhoImpressao, AlocacaoFilamento, Filamento |
-| 2 | O Railway reinicia o serviço durante um deploy enquanto um trabalho está sendo concluído | O trabalho foi salvo como POS_PROCESSAMENTO, mas a impressora ainda está gravada como IMPRIMINDO | Impressora fica presa e nenhum trabalho novo inicia nela | **Implementado:** reconciliação na carga, impressora IMPRIMINDO sem trabalho imprimindo volta para DISPONIVEL (`TrabalhoService.reconciliar()`) | Impressora, TrabalhoImpressao |
+| 2 | O Railway reinicia o serviço durante uma publicação enquanto um trabalho está sendo concluído | O trabalho foi salvo como POS_PROCESSAMENTO, mas a impressora ainda está gravada como IMPRIMINDO | Impressora fica presa e nenhum trabalho novo inicia nela | **Implementado:** reconciliação na carga, impressora IMPRIMINDO sem trabalho imprimindo volta para DISPONIVEL (`TrabalhoService.reconciliar()`) | Impressora, TrabalhoImpressao |
 | 3 | O processo cai no meio da escrita de `pedidos.json` | O arquivo fica truncado e o `fromJSON` falha ao subir | A aplicação não inicia e todos os pedidos ficam inacessíveis | **Implementado:** gravação em arquivo temporário com rename e cópia `.bak` da versão anterior, usada se o principal estiver corrompido (`JsonRepositorio`, testado em `api.test.ts`) | Pedido, ItemPedido |
-| 4 | Um operador é desativado pelo administrador, mas continua com o token válido | A autorização confia só no token e não consulta o usuário | Ex-operador ainda inicia e cancela trabalhos | **Implementado:** o middleware recarrega o usuário e checa `ativo` a cada requisição, e o token vale 8 h (testado em `api.test.ts`) | Usuario, Operador |
+| 4 | Um operador é desativado pelo administrador, mas continua com o token de sessão válido | A autorização confia só no token e não consulta o usuário | Ex-operador ainda inicia e cancela trabalhos | **Implementado:** a verificação de sessão recarrega o usuário e checa `ativo` a cada requisição, e o token vale 8 h (testado em `api.test.ts`) | Usuario, Operador |
 | 5 | Uma impressão falha e o operador só troca o carretel, sem registrar a falha | O peso no sistema fica maior que o peso real | Trabalhos futuros são aceitos com filamento que não existe e falham | **Implementado:** ajuste de inventário por pesagem no cadastro do filamento, restrito ao Administrador (`Filamento.ajustarPeso` via `PUT /api/filamentos/:id`) | Filamento, RegistroFalha |
 
-## Deploy no Railway
+## Publicação no Railway
 
-O serviço usa um Volume montado em `/data` (sem ele o Railway apaga os JSON a cada deploy).
+O serviço usa um volume montado em `/data` (sem ele o Railway apaga os arquivos JSON a cada publicação).
 
 ```bash
 railway init
@@ -330,7 +356,7 @@ O Railway roda `npm install`, `npm run build` e `npm start`. Plano B na apresent
 
 1. **Diagrama:** mostrar `docs/uml.png` (3 hierarquias, composições e multiplicidades) e `docs/estados.png`.
 2. **Sistema funcionando** (login como Administrador):
-   - Painel: as 25 impressoras com foto, status e progresso, alertas de manutenção (KX-11 passou de 500 h e está bloqueada, KX-03 a 91% do limite) e o pedido sinalizado para revisão depois da terceira falha.
+   - Painel: as 25 impressoras com foto, estado e progresso, alertas de manutenção (KX-11 passou de 500 h e está bloqueada, KX-03 a 91% do limite) e o pedido sinalizado para revisão depois da terceira falha.
    - Fila: ordenada por prazo. Iniciar a Engrenagem PETG com um carretel PETG Cinza, que nunca foi seco, e mostrar o `FilamentoUmidoError`. Ir em Filamentos, registrar a secagem e iniciar de novo.
    - Na tela Iniciar trabalho, mostrar as impressoras bloqueadas e o motivo de cada uma (A1 mini não aceita peça multicor, RN06; KX-11 com manutenção pendente, RN04).
    - Concluir impressão, registrar falha a 40% e reenfileirar; mostrar o filamento debitado e o relatório de falhas.
@@ -340,14 +366,14 @@ O Railway roda `npm install`, `npm run build` e `npm start`. Plano B na apresent
 3. **Situações de risco:** tabela acima.
 4. **Código:** `TrabalhoImpressao.iniciar()`, `Filamento.validarUso()` nas 3 subclasses, `JsonRepositorio` e os testes (`npm test`).
 
-## Checklist de entrega
+## Lista de verificação da entrega
 
 - [x] README com nomes, matrículas e link do repositório (preencher matrículas)
 - [x] Instruções para rodar localmente
 - [x] Regras de negócio não implementadas
 - [x] 5 situações de risco
 - [x] Diagrama UML com todas as classes, relações e multiplicidades
-- [x] Usuários de demonstração (um Administrador e um Operador) e dados de seed
+- [x] Usuários de demonstração (um Administrador e um Operador) e dados iniciais
 - [x] Sistema no ar no Railway e plano B rodando local
 - [ ] Código-fonte zipado e enviado no SIGAA por uma pessoa do grupo
 - [ ] Grupo registrado na planilha do professor

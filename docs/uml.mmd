@@ -7,15 +7,18 @@ classDiagram
     +nome: string
     +email: string
     -senhaHash: string
-    +ativo: boolean
+    -ativo: boolean
     +autenticar(senha) void
+    +desativar() void
+    +reativar() void
     +podeExecutar(acao)* boolean
     +podeOperar(impressora)* boolean
     +autorizarDesconto(pct)* void
   }
   class Operador {
     +turno: Turno
-    +impressorasAtribuidas: string[]
+    -impressorasAtribuidas: string[]
+    +atribuirImpressoras(ids) void
     +podeExecutar(acao) boolean
     +podeOperar(impressora) boolean
     +autorizarDesconto(pct) void
@@ -32,17 +35,21 @@ classDiagram
   class Impressora {
     <<abstract>>
     +nome: string
+    +modelo: string
     +volume: Volume
     +tempMaxBico: int
     +extrusoraDireta: boolean
-    +horasDesdeManutencao: number
+    -horasDesdeManutencao: number
     +limiteHorasManutencao: int
-    +status: StatusImpressora
+    -status: StatusImpressora
+    -trabalhoAtualId: string
     +aceita(peca) boolean
     +estimarTempo(peca, filamentos) int
     +calcularDesperdicio(peca)* int
     +registrarHoras(h) void
     +garantirDisponivel() void
+    +ocupar(trabalhoId) void
+    +liberar() void
   }
   class ImpressoraMonocromatica {
     +tempoTrocaManualMin: int
@@ -60,15 +67,18 @@ classDiagram
 
   class Filamento {
     <<abstract>>
+    +numero: int
     +marca: string
     +cor: string
-    +pesoRestanteG: int
+    -pesoRestanteG: int
     +custoKgCentavos: int
-    +abertoEm: Date
-    +ultimaSecagem: Date
+    -abertoEm: Date
+    -ultimaSecagem: Date
     +validarUso(impressora)* void
     +fatorTempo() number
     +debitar(g) void
+    +abrir() void
+    +ajustarPeso(g) void
     +custo(g) int
     +registrarSecagem() void
   }
@@ -95,7 +105,8 @@ classDiagram
   class Cliente {
     +nome: string
     +contato: string
-    +pedidos: string[]
+    -pedidos: string[]
+    +registrarPedido(id) void
     +temPedidoAberto(pedidos) boolean
   }
   class Peca {
@@ -111,10 +122,12 @@ classDiagram
     +numeroCores() int
   }
   class Pedido {
+    +numero: int
     +prazo: Date
-    +descontoPct: int
-    +status: StatusPedido
-    +precisaRevisao: boolean
+    -itens: ItemPedido[]
+    -descontoPct: int
+    -status: StatusPedido
+    -precisaRevisao: boolean
     +adicionarItem(peca, qtd) ItemPedido
     +aplicarDesconto(pct, usuario) void
     +total() int
@@ -123,18 +136,20 @@ classDiagram
     +entregar() void
   }
   class ItemPedido {
-    +quantidade: int
-    +concluidas: int
+    -quantidade: int
+    -concluidas: int
     +precoUnitarioCentavos: int
+    +aumentarQuantidade(q) void
     +registrarConclusao() void
     +pendentes() int
   }
   class TrabalhoImpressao {
-    +status: StatusTrabalho
-    +tentativa: int
-    +inicio: Date
-    +fim: Date
-    +tempoEstimadoMin: int
+    +numero: int
+    -status: StatusTrabalho
+    -tentativa: int
+    -inicio: Date
+    -fim: Date
+    -tempoEstimadoMin: int
     +iniciar(ctx) void
     +concluirImpressao(usuario, impressora, filamentos) void
     +finalizar(usuario, pedido) void
@@ -145,15 +160,15 @@ classDiagram
   class AlocacaoFilamento {
     +cor: string
     +gramasPrevistas: int
-    +gramasConsumidas: int
+    -gramasConsumidas: int
     +validar(filamento, impressora, material) void
     +consumir(pct, filamento) int
   }
   class Manutencao {
     +tipo: TipoManutencao
-    +data: Date
+    -data: Date
     +responsavel: string
-    +horasNoMomento: number
+    -horasNoMomento: number
     +observacao: string
     +aplicar(impressora) void
   }
