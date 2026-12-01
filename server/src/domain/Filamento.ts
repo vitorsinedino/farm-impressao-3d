@@ -22,24 +22,36 @@ interface DadosFilamento {
 export abstract class Filamento {
   readonly id: string
   /** Número curto para a tela (F-021). */
-  numero: number
-  marca: string
-  cor: string
-  pesoRestanteG: number
-  custoKgCentavos: number
-  abertoEm: string | null
-  ultimaSecagem: string | null
+  readonly numero: number
+  readonly marca: string
+  readonly cor: string
+  private _pesoRestanteG: number
+  readonly custoKgCentavos: number
+  private _abertoEm: string | null
+  private _ultimaSecagem: string | null
   abstract readonly material: Material
+
+  get pesoRestanteG(): number {
+    return this._pesoRestanteG
+  }
+
+  get abertoEm(): string | null {
+    return this._abertoEm
+  }
+
+  get ultimaSecagem(): string | null {
+    return this._ultimaSecagem
+  }
 
   constructor(d: DadosFilamento) {
     this.id = d.id ?? novoId()
     this.numero = d.numero ?? 0
     this.marca = exigirTexto(d.marca, 'Marca')
     this.cor = exigirTexto(d.cor, 'Cor')
-    this.pesoRestanteG = exigirInteiro(d.pesoRestanteG, 'Peso restante (g)')
+    this._pesoRestanteG = exigirInteiro(d.pesoRestanteG, 'Peso restante (g)')
     this.custoKgCentavos = exigirInteiro(d.custoKgCentavos, 'Custo por kg (centavos)')
-    this.abertoEm = d.abertoEm ?? null
-    this.ultimaSecagem = d.ultimaSecagem ?? null
+    this._abertoEm = d.abertoEm ?? null
+    this._ultimaSecagem = d.ultimaSecagem ?? null
   }
 
   get descricao(): string {
@@ -55,9 +67,9 @@ export abstract class Filamento {
   }
 
   garantirSaldo(gramas: number): void {
-    if (gramas > this.pesoRestanteG) {
+    if (gramas > this._pesoRestanteG) {
       throw new FilamentoInsuficienteError(
-        `${this.descricao} tem ${this.pesoRestanteG} g e o trabalho precisa de ${gramas} g`,
+        `${this.descricao} tem ${this._pesoRestanteG} g e o trabalho precisa de ${gramas} g`,
       )
     }
   }
@@ -66,13 +78,18 @@ export abstract class Filamento {
   debitar(gramas: number, agora = new Date()): void {
     exigirInteiro(gramas, 'Gramas a debitar')
     this.garantirSaldo(gramas)
-    this.pesoRestanteG -= gramas
-    if (!this.abertoEm && gramas > 0) this.abertoEm = agora.toISOString()
+    this._pesoRestanteG -= gramas
+    if (!this._abertoEm && gramas > 0) this._abertoEm = agora.toISOString()
+  }
+
+  /** Abre um carretel lacrado (o primeiro débito também abre). */
+  abrir(agora = new Date()): void {
+    if (!this._abertoEm) this._abertoEm = agora.toISOString()
   }
 
   /** Ajuste de inventário por pesagem (situação de risco 5), só Administrador chega aqui. */
   ajustarPeso(pesoMedidoG: number): void {
-    this.pesoRestanteG = exigirInteiro(pesoMedidoG, 'Peso medido (g)')
+    this._pesoRestanteG = exigirInteiro(pesoMedidoG, 'Peso medido (g)')
   }
 
   custo(gramas: number): number {
@@ -80,11 +97,11 @@ export abstract class Filamento {
   }
 
   registrarSecagem(agora = new Date()): void {
-    this.ultimaSecagem = agora.toISOString()
+    this._ultimaSecagem = agora.toISOString()
   }
 
   protected horasDesdeSecagem(agora: Date): number | null {
-    return this.ultimaSecagem ? horasEntre(this.ultimaSecagem, agora) : null
+    return this._ultimaSecagem ? horasEntre(this._ultimaSecagem, agora) : null
   }
 
   toJSON(): Record<string, unknown> {
@@ -94,10 +111,10 @@ export abstract class Filamento {
       numero: this.numero,
       marca: this.marca,
       cor: this.cor,
-      pesoRestanteG: this.pesoRestanteG,
+      pesoRestanteG: this._pesoRestanteG,
       custoKgCentavos: this.custoKgCentavos,
-      abertoEm: this.abertoEm,
-      ultimaSecagem: this.ultimaSecagem,
+      abertoEm: this._abertoEm,
+      ultimaSecagem: this._ultimaSecagem,
     }
   }
 
@@ -117,7 +134,7 @@ export abstract class Filamento {
 
 export class FilamentoPLA extends Filamento {
   readonly material = Material.PLA
-  diasMaxAberto: number
+  readonly diasMaxAberto: number
 
   constructor(d: DadosFilamento & { diasMaxAberto: number }) {
     super(d)
@@ -143,8 +160,8 @@ export class FilamentoPLA extends Filamento {
 
 export class FilamentoPETG extends Filamento {
   readonly material = Material.PETG
-  horasValidadeSecagem: number
-  tempBicoMin: number
+  readonly horasValidadeSecagem: number
+  readonly tempBicoMin: number
 
   constructor(d: DadosFilamento & { horasValidadeSecagem: number; tempBicoMin: number }) {
     super(d)
@@ -183,8 +200,8 @@ export const HORAS_VALIDADE_SECAGEM_TPU = 48
 
 export class FilamentoTPU extends Filamento {
   readonly material = Material.TPU
-  durezaShore: number
-  fatorVelocidade: number
+  readonly durezaShore: number
+  readonly fatorVelocidade: number
 
   constructor(d: DadosFilamento & { durezaShore: number; fatorVelocidade: number }) {
     super(d)

@@ -13,8 +13,9 @@ import {
   StatusTrabalho,
   Turno,
   Usuario,
+  Impressora,
+  TrabalhoImpressao,
   type Filamento,
-  type Impressora,
 } from './domain/index.js'
 import type { Repositorios } from './repositories/index.js'
 import type { Servicos } from './services/index.js'
@@ -94,12 +95,12 @@ export function semearDemo(r: Repositorios, sv: Servicos): void {
   const demo = process.env.SEED_DEMO !== 'false'
   console.log(`[seed] criando a frota, o estoque${demo ? ' e os dados de demonstração' : ''}`)
 
-  const frota = criarFrota()
-  for (const i of demo ? frota : []) {
-    i.horasDesdeManutencao = HORAS[i.nome] ?? 0
-    if (i.nome === 'KX-10' || i.nome === 'A1-05') i.status = StatusImpressora.EM_MANUTENCAO
-    if (i.nome === 'M-04') i.status = StatusImpressora.DESATIVADA
-  }
+  // Na demonstração as máquinas já têm horas de uso; o estado inicial entra pelo fromJSON, como numa carga do arquivo
+  const situacao = (nome: string) =>
+    nome === 'KX-10' || nome === 'A1-05' ? StatusImpressora.EM_MANUTENCAO : nome === 'M-04' ? StatusImpressora.DESATIVADA : StatusImpressora.DISPONIVEL
+  const frota = criarFrota().map((i) =>
+    demo ? Impressora.fromJSON({ ...i.toJSON(), horasDesdeManutencao: HORAS[i.nome] ?? 0, status: situacao(i.nome) }) : i,
+  )
   r.impressoras.salvar(...frota)
   const imp = (nome: string) => frota.find((i) => i.nome === nome)!
 
@@ -122,7 +123,7 @@ export function semearDemo(r: Repositorios, sv: Servicos): void {
   const carretel = (material: Material, cor: string) => {
     const f = estoque.find((x) => x.material === material && x.cor === cor && !usados.has(x.id))!
     usados.add(f.id)
-    f.abertoEm = dias(-2)
+    f.abrir(new Date(Date.now() - 2 * 86_400_000))
     if (material === Material.PETG) f.registrarSecagem(new Date(Date.now() - 6 * 3_600_000))
     r.filamentos.salvar(f)
     return f
@@ -188,17 +189,13 @@ export function semearDemo(r: Repositorios, sv: Servicos): void {
     })
     if (pct > 0) {
       const salvo = r.trabalhos.buscar(t.id)
-      salvo.inicio = new Date(Date.now() - (salvo.tempoEstimadoMin ?? 0) * (pct / 100) * 60_000).toISOString()
-      r.trabalhos.salvar(salvo)
+      const inicio = new Date(Date.now() - (salvo.tempoEstimadoMin ?? 0) * (pct / 100) * 60_000).toISOString()
+      r.trabalhos.salvar(TrabalhoImpressao.fromJSON({ ...salvo.toJSON(), inicio }))
     }
     return t
   }
   const restaurarHoras = (...nomes: string[]) => {
-    const lista = nomes.map((nome) => {
-      const i = r.impressoras.buscar(imp(nome).id)
-      i.horasDesdeManutencao = HORAS[nome]
-      return i
-    })
+    const lista = nomes.map((nome) => Impressora.fromJSON({ ...r.impressoras.buscar(imp(nome).id).toJSON(), horasDesdeManutencao: HORAS[nome] }))
     r.impressoras.salvar(...lista)
   }
 

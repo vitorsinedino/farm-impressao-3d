@@ -27,17 +27,29 @@ interface DadosImpressora {
 
 export abstract class Impressora {
   readonly id: string
-  nome: string
+  readonly nome: string
   /** Modelo comercial (ex.: Anycubic Kobra X), usado na foto e no filtro do painel. */
-  modelo: string
-  volume: Volume
-  tempMaxBico: number
-  extrusoraDireta: boolean
-  horasDesdeManutencao: number
-  limiteHorasManutencao: number
-  status: StatusImpressora
-  trabalhoAtualId: string | null
+  readonly modelo: string
+  readonly volume: Volume
+  readonly tempMaxBico: number
+  readonly extrusoraDireta: boolean
+  private _horasDesdeManutencao: number
+  readonly limiteHorasManutencao: number
+  private _status: StatusImpressora
+  private _trabalhoAtualId: string | null
   abstract readonly tipo: TipoImpressora
+
+  get horasDesdeManutencao(): number {
+    return this._horasDesdeManutencao
+  }
+
+  get status(): StatusImpressora {
+    return this._status
+  }
+
+  get trabalhoAtualId(): string | null {
+    return this._trabalhoAtualId
+  }
 
   constructor(d: DadosImpressora) {
     this.id = d.id ?? novoId()
@@ -46,11 +58,11 @@ export abstract class Impressora {
     this.volume = exigirVolume(d.volume, 'Volume de impressão')
     this.tempMaxBico = exigirInteiro(d.tempMaxBico, 'Temperatura máxima do bico', 150)
     this.extrusoraDireta = Boolean(d.extrusoraDireta)
-    this.horasDesdeManutencao = d.horasDesdeManutencao ?? 0
-    exigir(this.horasDesdeManutencao >= 0, 'Horas desde a manutenção não podem ser negativas')
+    this._horasDesdeManutencao = d.horasDesdeManutencao ?? 0
+    exigir(this._horasDesdeManutencao >= 0, 'Horas desde a manutenção não podem ser negativas')
     this.limiteHorasManutencao = exigirInteiro(d.limiteHorasManutencao, 'Limite de horas para manutenção', 1)
-    this.status = d.status ?? StatusImpressora.DISPONIVEL
-    this.trabalhoAtualId = d.trabalhoAtualId ?? null
+    this._status = d.status ?? StatusImpressora.DISPONIVEL
+    this._trabalhoAtualId = d.trabalhoAtualId ?? null
   }
 
   /** Motivo pelo qual a máquina recusa a peça, ou null se aceita. Subclasses somam suas regras. */
@@ -83,57 +95,57 @@ export abstract class Impressora {
   abstract calcularDesperdicio(peca: Peca): number
 
   precisaManutencao(): boolean {
-    return this.horasDesdeManutencao >= this.limiteHorasManutencao
+    return this._horasDesdeManutencao >= this.limiteHorasManutencao
   }
 
   /** RN04 e RN05: só aceita trabalho novo se está livre e com a manutenção em dia. */
   garantirDisponivel(): void {
     if (this.precisaManutencao()) {
       throw new ManutencaoPendenteError(
-        `${this.nome} atingiu ${this.horasDesdeManutencao.toFixed(1)} h de ${this.limiteHorasManutencao} h e precisa de manutenção`,
+        `${this.nome} atingiu ${this._horasDesdeManutencao.toFixed(1)} h de ${this.limiteHorasManutencao} h e precisa de manutenção`,
       )
     }
-    if (this.status !== StatusImpressora.DISPONIVEL) {
-      throw new ImpressoraIndisponivelError(`${this.nome} está ${this.status}`)
+    if (this._status !== StatusImpressora.DISPONIVEL) {
+      throw new ImpressoraIndisponivelError(`${this.nome} está ${this._status}`)
     }
   }
 
   ocupar(trabalhoId: string): void {
     this.garantirDisponivel()
-    this.status = StatusImpressora.IMPRIMINDO
-    this.trabalhoAtualId = trabalhoId
+    this._status = StatusImpressora.IMPRIMINDO
+    this._trabalhoAtualId = trabalhoId
   }
 
   /** Libera a máquina; se passou do limite de horas, ela fica bloqueada em manutenção. */
   liberar(): void {
-    this.trabalhoAtualId = null
-    this.status = this.precisaManutencao() ? StatusImpressora.EM_MANUTENCAO : StatusImpressora.DISPONIVEL
+    this._trabalhoAtualId = null
+    this._status = this.precisaManutencao() ? StatusImpressora.EM_MANUTENCAO : StatusImpressora.DISPONIVEL
   }
 
   registrarHoras(h: number): void {
     if (h < 0) throw new ValidacaoError('Horas não podem ser negativas')
-    this.horasDesdeManutencao = Math.round((this.horasDesdeManutencao + h) * 100) / 100
+    this._horasDesdeManutencao = Math.round((this._horasDesdeManutencao + h) * 100) / 100
   }
 
   /** Chamado por Manutencao.aplicar(). */
   concluirManutencao(): void {
-    if (this.status === StatusImpressora.IMPRIMINDO) {
+    if (this._status === StatusImpressora.IMPRIMINDO) {
       throw new ImpressoraIndisponivelError(`${this.nome} está imprimindo; conclua ou cancele o trabalho antes da manutenção`)
     }
-    this.horasDesdeManutencao = 0
-    if (this.status !== StatusImpressora.DESATIVADA) this.status = StatusImpressora.DISPONIVEL
+    this._horasDesdeManutencao = 0
+    if (this._status !== StatusImpressora.DESATIVADA) this._status = StatusImpressora.DISPONIVEL
   }
 
   desativar(): void {
-    if (this.status === StatusImpressora.IMPRIMINDO) {
+    if (this._status === StatusImpressora.IMPRIMINDO) {
       throw new TransicaoInvalidaError(`${this.nome} está imprimindo e não pode ser desativada`)
     }
-    this.status = StatusImpressora.DESATIVADA
+    this._status = StatusImpressora.DESATIVADA
   }
 
   reativar(): void {
-    if (this.status !== StatusImpressora.DESATIVADA) return
-    this.status = this.precisaManutencao() ? StatusImpressora.EM_MANUTENCAO : StatusImpressora.DISPONIVEL
+    if (this._status !== StatusImpressora.DESATIVADA) return
+    this._status = this.precisaManutencao() ? StatusImpressora.EM_MANUTENCAO : StatusImpressora.DISPONIVEL
   }
 
   toJSON(): Record<string, unknown> {
@@ -145,10 +157,10 @@ export abstract class Impressora {
       volume: this.volume,
       tempMaxBico: this.tempMaxBico,
       extrusoraDireta: this.extrusoraDireta,
-      horasDesdeManutencao: this.horasDesdeManutencao,
+      horasDesdeManutencao: this._horasDesdeManutencao,
       limiteHorasManutencao: this.limiteHorasManutencao,
-      status: this.status,
-      trabalhoAtualId: this.trabalhoAtualId,
+      status: this._status,
+      trabalhoAtualId: this._trabalhoAtualId,
     }
   }
 
@@ -166,7 +178,7 @@ export abstract class Impressora {
 
 export class ImpressoraMonocromatica extends Impressora {
   readonly tipo = 'MONOCROMATICA' as const
-  tempoTrocaManualMin: number
+  readonly tempoTrocaManualMin: number
 
   constructor(d: DadosImpressora & { tempoTrocaManualMin: number }) {
     super(d)
@@ -199,8 +211,8 @@ export const MINUTOS_POR_TROCA_AUTOMATICA = 1
 
 export class ImpressoraMulticor extends Impressora {
   readonly tipo = 'MULTICOR' as const
-  numeroSlots: number
-  purgaPorTrocaG: number
+  readonly numeroSlots: number
+  readonly purgaPorTrocaG: number
 
   constructor(d: DadosImpressora & { numeroSlots: number; purgaPorTrocaG: number }) {
     super(d)

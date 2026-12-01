@@ -44,19 +44,51 @@ export interface ContextoInicio {
 export class TrabalhoImpressao {
   readonly id: string
   /** Número curto para a tela (T-0181). */
-  numero: number
+  readonly numero: number
   readonly pedidoId: string
   readonly itemId: string
   readonly pecaId: string
-  impressoraId: string | null
-  alocacoes: AlocacaoFilamento[]
-  operadorId: string | null
-  status: StatusTrabalho
-  tentativa: number
-  inicio: string | null
-  fim: string | null
-  tempoEstimadoMin: number | null
-  criadoEm: string
+  private _impressoraId: string | null
+  private _alocacoes: AlocacaoFilamento[]
+  private _operadorId: string | null
+  private _status: StatusTrabalho
+  private _tentativa: number
+  private _inicio: string | null
+  private _fim: string | null
+  private _tempoEstimadoMin: number | null
+  readonly criadoEm: string
+
+  get impressoraId(): string | null {
+    return this._impressoraId
+  }
+
+  get alocacoes(): AlocacaoFilamento[] {
+    return [...this._alocacoes]
+  }
+
+  get operadorId(): string | null {
+    return this._operadorId
+  }
+
+  get status(): StatusTrabalho {
+    return this._status
+  }
+
+  get tentativa(): number {
+    return this._tentativa
+  }
+
+  get inicio(): string | null {
+    return this._inicio
+  }
+
+  get fim(): string | null {
+    return this._fim
+  }
+
+  get tempoEstimadoMin(): number | null {
+    return this._tempoEstimadoMin
+  }
 
   constructor(d: {
     id?: string
@@ -80,34 +112,34 @@ export class TrabalhoImpressao {
     this.pedidoId = d.pedidoId
     this.itemId = d.itemId
     this.pecaId = d.pecaId
-    this.impressoraId = d.impressoraId ?? null
-    this.alocacoes = (d.alocacoes ?? []).map((a) => (a instanceof AlocacaoFilamento ? a : AlocacaoFilamento.fromJSON(a)))
-    this.operadorId = d.operadorId ?? null
-    this.status = d.status ?? StatusTrabalho.NA_FILA
-    this.tentativa = exigirInteiro(d.tentativa ?? 1, 'Tentativa', 1)
-    this.inicio = d.inicio ?? null
-    this.fim = d.fim ?? null
-    this.tempoEstimadoMin = d.tempoEstimadoMin ?? null
+    this._impressoraId = d.impressoraId ?? null
+    this._alocacoes = (d.alocacoes ?? []).map((a) => (a instanceof AlocacaoFilamento ? a : AlocacaoFilamento.fromJSON(a)))
+    this._operadorId = d.operadorId ?? null
+    this._status = d.status ?? StatusTrabalho.NA_FILA
+    this._tentativa = exigirInteiro(d.tentativa ?? 1, 'Tentativa', 1)
+    this._inicio = d.inicio ?? null
+    this._fim = d.fim ?? null
+    this._tempoEstimadoMin = d.tempoEstimadoMin ?? null
     this.criadoEm = d.criadoEm ?? new Date().toISOString()
   }
 
   podeIrPara(para: StatusTrabalho): boolean {
-    return TRANSICOES_TRABALHO[this.status].includes(para)
+    return TRANSICOES_TRABALHO[this._status].includes(para)
   }
 
   private garantirTransicao(para: StatusTrabalho): void {
     if (!this.podeIrPara(para)) {
-      throw new TransicaoInvalidaError(`Trabalho não pode ir de ${this.status} para ${para}`)
+      throw new TransicaoInvalidaError(`Trabalho não pode ir de ${this._status} para ${para}`)
     }
   }
 
   private transicionar(para: StatusTrabalho): void {
     this.garantirTransicao(para)
-    this.status = para
+    this._status = para
   }
 
   estaAtivo(): boolean {
-    return this.status !== StatusTrabalho.CONCLUIDO && this.status !== StatusTrabalho.CANCELADO
+    return this._status !== StatusTrabalho.CONCLUIDO && this._status !== StatusTrabalho.CANCELADO
   }
 
   /**
@@ -146,13 +178,13 @@ export class TrabalhoImpressao {
 
     pedido.iniciarProducao()
     impressora.ocupar(this.id)
-    this.alocacoes = alocacoes
-    this.impressoraId = impressora.id
-    this.operadorId = usuario.id
-    this.tempoEstimadoMin = impressora.estimarTempo(peca, carreteis.map((c) => c.filamento))
-    this.inicio = agora.toISOString()
-    this.fim = null
-    this.status = StatusTrabalho.IMPRIMINDO
+    this._alocacoes = alocacoes
+    this._impressoraId = impressora.id
+    this._operadorId = usuario.id
+    this._tempoEstimadoMin = impressora.estimarTempo(peca, carreteis.map((c) => c.filamento))
+    this._inicio = agora.toISOString()
+    this._fim = null
+    this._status = StatusTrabalho.IMPRIMINDO
   }
 
   private filamentoDa(alocacao: AlocacaoFilamento, filamentos: Filamento[]): Filamento {
@@ -162,7 +194,7 @@ export class TrabalhoImpressao {
   }
 
   private garantirImpressora(impressora: Impressora | undefined): Impressora {
-    if (!impressora || impressora.id !== this.impressoraId) throw new ValidacaoError('Impressora do trabalho não informada')
+    if (!impressora || impressora.id !== this._impressoraId) throw new ValidacaoError('Impressora do trabalho não informada')
     return impressora
   }
 
@@ -171,10 +203,10 @@ export class TrabalhoImpressao {
     usuario.garantir(Acao.CONCLUIR_TRABALHO)
     this.garantirTransicao(StatusTrabalho.POS_PROCESSAMENTO)
     const imp = this.garantirImpressora(impressora)
-    for (const a of this.alocacoes) a.consumir(100, this.filamentoDa(a, filamentos), agora)
-    imp.registrarHoras((this.tempoEstimadoMin ?? 0) / 60)
+    for (const a of this._alocacoes) a.consumir(100, this.filamentoDa(a, filamentos), agora)
+    imp.registrarHoras((this._tempoEstimadoMin ?? 0) / 60)
     imp.liberar()
-    this.status = StatusTrabalho.POS_PROCESSAMENTO
+    this._status = StatusTrabalho.POS_PROCESSAMENTO
   }
 
   /** POS_PROCESSAMENTO → CONCLUIDO: peça aprovada na inspeção conta no item do pedido. */
@@ -183,8 +215,8 @@ export class TrabalhoImpressao {
     this.garantirTransicao(StatusTrabalho.CONCLUIDO)
     if (pedido.id !== this.pedidoId) throw new ValidacaoError('Pedido não confere com o trabalho')
     pedido.registrarConclusao(this.itemId)
-    this.fim = agora.toISOString()
-    this.status = StatusTrabalho.CONCLUIDO
+    this._fim = agora.toISOString()
+    this._status = StatusTrabalho.CONCLUIDO
   }
 
   /**
@@ -202,35 +234,35 @@ export class TrabalhoImpressao {
     exigirInteiro(progressoPct, 'Progresso (%)')
     exigir(progressoPct <= 100, 'Progresso não pode passar de 100%')
     const agora = ctx.agora ?? new Date()
-    const estavaImprimindo = this.status === StatusTrabalho.IMPRIMINDO
+    const estavaImprimindo = this._status === StatusTrabalho.IMPRIMINDO
     const pct = estavaImprimindo ? progressoPct : 100
 
-    const perdas: PerdaFilamento[] = this.alocacoes.map((a) => {
+    const perdas: PerdaFilamento[] = this._alocacoes.map((a) => {
       const f = this.filamentoDa(a, ctx.filamentos)
       if (estavaImprimindo) a.consumir(pct, f, agora)
       return { filamentoId: f.id, gramas: a.gramasConsumidas, custoCentavos: f.custo(a.gramasConsumidas) }
     })
     if (estavaImprimindo) {
       const imp = this.garantirImpressora(ctx.impressora)
-      imp.registrarHoras(((this.tempoEstimadoMin ?? 0) / 60) * (pct / 100))
+      imp.registrarHoras(((this._tempoEstimadoMin ?? 0) / 60) * (pct / 100))
       imp.liberar()
     }
 
     const registro = new RegistroFalha({
       trabalhoId: this.id,
-      impressoraId: this.impressoraId,
+      impressoraId: this._impressoraId,
       pedidoId: this.pedidoId,
       motivo,
       progressoPct: pct,
-      tentativa: this.tentativa,
+      tentativa: this._tentativa,
       perdas,
       data: agora.toISOString(),
       registradoPor: usuario.nome,
     })
-    this.status = StatusTrabalho.FALHOU
-    this.fim = agora.toISOString()
+    this._status = StatusTrabalho.FALHOU
+    this._fim = agora.toISOString()
 
-    if (this.tentativa >= MAX_TENTATIVAS) {
+    if (this._tentativa >= MAX_TENTATIVAS) {
       this.transicionar(StatusTrabalho.CANCELADO)
       ctx.pedido.sinalizarRevisao(`Trabalho T-${String(this.numero).padStart(4, '0')} cancelado após ${MAX_TENTATIVAS} falhas`)
     }
@@ -240,24 +272,24 @@ export class TrabalhoImpressao {
   /** FALHOU → NA_FILA, enquanto houver tentativas (RN09 e RN10). */
   reenfileirar(usuario: Usuario): void {
     usuario.garantir(Acao.REGISTRAR_FALHA)
-    const jaFalhou = this.status === StatusTrabalho.FALHOU || this.status === StatusTrabalho.CANCELADO
-    if (jaFalhou && this.tentativa >= MAX_TENTATIVAS) {
+    const jaFalhou = this._status === StatusTrabalho.FALHOU || this._status === StatusTrabalho.CANCELADO
+    if (jaFalhou && this._tentativa >= MAX_TENTATIVAS) {
       throw new LimiteTentativasError(`O trabalho já falhou ${MAX_TENTATIVAS} vezes e não pode voltar para a fila`)
     }
     this.transicionar(StatusTrabalho.NA_FILA)
-    this.tentativa++
-    this.impressoraId = null
-    this.alocacoes = []
-    this.operadorId = null
-    this.inicio = null
-    this.fim = null
-    this.tempoEstimadoMin = null
+    this._tentativa++
+    this._impressoraId = null
+    this._alocacoes = []
+    this._operadorId = null
+    this._inicio = null
+    this._fim = null
+    this._tempoEstimadoMin = null
   }
 
   /** NA_FILA ou FALHOU → CANCELADO por qualquer perfil; IMPRIMINDO → CANCELADO só Administrador. */
   cancelar(usuario: Usuario, impressora?: Impressora): void {
     this.garantirTransicao(StatusTrabalho.CANCELADO)
-    if (this.status === StatusTrabalho.IMPRIMINDO) {
+    if (this._status === StatusTrabalho.IMPRIMINDO) {
       if (!usuario.podeExecutar(Acao.CANCELAR_TRABALHO_IMPRIMINDO)) {
         throw new AcessoNegadoError('Só um Administrador cancela um trabalho que está imprimindo')
       }
@@ -266,13 +298,13 @@ export class TrabalhoImpressao {
     } else {
       usuario.garantir(Acao.CANCELAR_TRABALHO)
     }
-    this.status = StatusTrabalho.CANCELADO
-    this.fim = new Date().toISOString()
+    this._status = StatusTrabalho.CANCELADO
+    this._fim = new Date().toISOString()
   }
 
   /** Gramas consumidas nesta tentativa (falhas anteriores ficam nos RegistroFalha). */
   gramasConsumidas(): number {
-    return this.alocacoes.reduce((s, a) => s + a.gramasConsumidas, 0)
+    return this._alocacoes.reduce((s, a) => s + a.gramasConsumidas, 0)
   }
 
   toJSON() {
@@ -282,14 +314,14 @@ export class TrabalhoImpressao {
       pedidoId: this.pedidoId,
       itemId: this.itemId,
       pecaId: this.pecaId,
-      impressoraId: this.impressoraId,
-      alocacoes: this.alocacoes.map((a) => a.toJSON()),
-      operadorId: this.operadorId,
-      status: this.status,
-      tentativa: this.tentativa,
-      inicio: this.inicio,
-      fim: this.fim,
-      tempoEstimadoMin: this.tempoEstimadoMin,
+      impressoraId: this._impressoraId,
+      alocacoes: this._alocacoes.map((a) => a.toJSON()),
+      operadorId: this._operadorId,
+      status: this._status,
+      tentativa: this._tentativa,
+      inicio: this._inicio,
+      fim: this._fim,
+      tempoEstimadoMin: this._tempoEstimadoMin,
       criadoEm: this.criadoEm,
     }
   }

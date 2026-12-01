@@ -20,13 +20,13 @@ export interface DadosPeca {
 /** Item do catálogo: o que pode ser impresso. */
 export class Peca {
   readonly id: string
-  nome: string
-  dimensoes: Volume
-  tempoBaseMin: number
-  materialExigido: Material
-  gramasPorCor: GramasPorCor[]
-  trocasDeCor: number
-  precoCentavos: number
+  readonly nome: string
+  readonly dimensoes: Volume
+  readonly tempoBaseMin: number
+  readonly materialExigido: Material
+  readonly gramasPorCor: ReadonlyArray<Readonly<GramasPorCor>>
+  readonly trocasDeCor: number
+  readonly precoCentavos: number
 
   constructor(d: DadosPeca) {
     this.id = d.id ?? novoId()

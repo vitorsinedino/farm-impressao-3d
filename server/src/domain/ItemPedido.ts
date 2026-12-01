@@ -6,11 +6,19 @@ import { exigir, exigirInteiro, novoId } from './util.js'
 export class ItemPedido {
   readonly id: string
   readonly pecaId: string
-  nomePeca: string
-  quantidade: number
-  concluidas: number
+  readonly nomePeca: string
+  private _quantidade: number
+  private _concluidas: number
   /** Preço congelado no momento do pedido, em centavos. */
-  precoUnitarioCentavos: number
+  readonly precoUnitarioCentavos: number
+
+  get quantidade(): number {
+    return this._quantidade
+  }
+
+  get concluidas(): number {
+    return this._concluidas
+  }
 
   constructor(d: {
     id?: string
@@ -24,9 +32,9 @@ export class ItemPedido {
     exigir(d.pecaId, 'Peça é obrigatória')
     this.pecaId = d.pecaId
     this.nomePeca = d.nomePeca
-    this.quantidade = exigirInteiro(d.quantidade, 'Quantidade', 1)
-    this.concluidas = exigirInteiro(d.concluidas ?? 0, 'Concluídas')
-    exigir(this.concluidas <= this.quantidade, 'Concluídas não pode passar da quantidade')
+    this._quantidade = exigirInteiro(d.quantidade, 'Quantidade', 1)
+    this._concluidas = exigirInteiro(d.concluidas ?? 0, 'Concluídas')
+    exigir(this._concluidas <= this._quantidade, 'Concluídas não pode passar da quantidade')
     this.precoUnitarioCentavos = exigirInteiro(d.precoUnitarioCentavos, 'Preço unitário')
   }
 
@@ -34,19 +42,23 @@ export class ItemPedido {
     return new ItemPedido({ pecaId: peca.id, nomePeca: peca.nome, quantidade, precoUnitarioCentavos: peca.precoCentavos })
   }
 
+  aumentarQuantidade(quantidade: number): void {
+    this._quantidade += exigirInteiro(quantidade, 'Quantidade', 1)
+  }
+
   registrarConclusao(): void {
-    if (this.concluidas >= this.quantidade) {
-      throw new TransicaoInvalidaError(`O item ${this.nomePeca} já tem todas as ${this.quantidade} unidades concluídas`)
+    if (this._concluidas >= this._quantidade) {
+      throw new TransicaoInvalidaError(`O item ${this.nomePeca} já tem todas as ${this._quantidade} unidades concluídas`)
     }
-    this.concluidas++
+    this._concluidas++
   }
 
   pendentes(): number {
-    return this.quantidade - this.concluidas
+    return this._quantidade - this._concluidas
   }
 
   estaCompleto(): boolean {
-    return this.concluidas >= this.quantidade
+    return this._concluidas >= this._quantidade
   }
 
   /** Quantos trabalhos ainda precisam ser gerados, descontando os que já estão em andamento. */
@@ -55,7 +67,7 @@ export class ItemPedido {
   }
 
   subtotal(): number {
-    return this.quantidade * this.precoUnitarioCentavos
+    return this._quantidade * this.precoUnitarioCentavos
   }
 
   toJSON() {
@@ -63,8 +75,8 @@ export class ItemPedido {
       id: this.id,
       pecaId: this.pecaId,
       nomePeca: this.nomePeca,
-      quantidade: this.quantidade,
-      concluidas: this.concluidas,
+      quantidade: this._quantidade,
+      concluidas: this._concluidas,
       precoUnitarioCentavos: this.precoUnitarioCentavos,
     }
   }

@@ -29,7 +29,7 @@ import { AGORA, cenario, horasAtras } from './fixtures.js'
 describe('RN01 filamento suficiente para peça + desperdício', () => {
   it('bloqueia quando o carretel não tem as gramas da peça', () => {
     const c = cenario()
-    c.plaPreto.pesoRestanteG = 40
+    c.plaPreto.ajustarPeso(40)
     expect(() => c.iniciar()).toThrow(FilamentoInsuficienteError)
     expect(c.trabalho.status).toBe(StatusTrabalho.NA_FILA)
   })
@@ -39,11 +39,11 @@ describe('RN01 filamento suficiente para peça + desperdício', () => {
     const pedido = c.pedido
     const item = pedido.adicionarItem(c.pecaBicolor, 1)
     const t = new TrabalhoImpressao({ pedidoId: pedido.id, itemId: item.id, pecaId: c.pecaBicolor.id })
-    c.plaPreto.pesoRestanteG = 15
+    c.plaPreto.ajustarPeso(15)
     const carreteis = [{ cor: 'Preto', filamento: c.plaPreto }, { cor: 'Branco', filamento: c.plaBranco }]
     const ctx = { usuario: c.operador, impressora: c.multi, peca: c.pecaBicolor, pedido, carreteis, agora: AGORA }
     expect(() => t.iniciar(ctx)).toThrow(FilamentoInsuficienteError)
-    c.plaPreto.pesoRestanteG = 16
+    c.plaPreto.ajustarPeso(16)
     t.iniciar(ctx)
     expect(t.alocacoes.map((a) => a.gramasPrevistas)).toEqual([16, 11])
   })
@@ -311,7 +311,7 @@ describe('Usuário', () => {
     const c = cenario()
     expect(() => c.operador.autenticar('senha123')).not.toThrow()
     expect(() => c.operador.autenticar('errada')).toThrow(CredenciaisInvalidasError)
-    c.operador.ativo = false
+    c.operador.desativar()
     expect(() => c.operador.autenticar('senha123')).toThrow(CredenciaisInvalidasError)
   })
 })

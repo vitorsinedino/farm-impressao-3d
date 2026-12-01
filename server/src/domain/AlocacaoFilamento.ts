@@ -9,9 +9,13 @@ export class AlocacaoFilamento {
   readonly filamentoId: string
   readonly cor: string
   readonly gramasPrevistas: number
-  gramasConsumidas: number
+  private _gramasConsumidas: number
   /** Custo do carretel congelado na alocação, para o relatório de consumo. */
   readonly custoKgCentavos: number
+
+  get gramasConsumidas(): number {
+    return this._gramasConsumidas
+  }
 
   constructor(d: {
     filamentoId: string
@@ -24,12 +28,12 @@ export class AlocacaoFilamento {
     this.filamentoId = d.filamentoId
     this.cor = exigirTexto(d.cor, 'Cor')
     this.gramasPrevistas = exigirInteiro(d.gramasPrevistas, 'Gramas previstas', 1)
-    this.gramasConsumidas = exigirInteiro(d.gramasConsumidas ?? 0, 'Gramas consumidas')
+    this._gramasConsumidas = exigirInteiro(d.gramasConsumidas ?? 0, 'Gramas consumidas')
     this.custoKgCentavos = exigirInteiro(d.custoKgCentavos ?? 0, 'Custo por kg')
   }
 
   custoConsumido(): number {
-    return Math.round((this.gramasConsumidas * this.custoKgCentavos) / 1000)
+    return Math.round((this._gramasConsumidas * this.custoKgCentavos) / 1000)
   }
 
   /** RN01, RN02 e RN03 para um carretel: material, cor, umidade, impressora e saldo. */
@@ -51,9 +55,9 @@ export class AlocacaoFilamento {
    */
   consumir(pct: number, filamento: Filamento, agora = new Date()): number {
     const alvo = Math.round((this.gramasPrevistas * Math.min(100, Math.max(0, pct))) / 100)
-    const gramas = Math.min(Math.max(0, alvo - this.gramasConsumidas), filamento.pesoRestanteG)
+    const gramas = Math.min(Math.max(0, alvo - this._gramasConsumidas), filamento.pesoRestanteG)
     filamento.debitar(gramas, agora)
-    this.gramasConsumidas += gramas
+    this._gramasConsumidas += gramas
     return gramas
   }
 
@@ -62,7 +66,7 @@ export class AlocacaoFilamento {
       filamentoId: this.filamentoId,
       cor: this.cor,
       gramasPrevistas: this.gramasPrevistas,
-      gramasConsumidas: this.gramasConsumidas,
+      gramasConsumidas: this._gramasConsumidas,
       custoKgCentavos: this.custoKgCentavos,
     }
   }
