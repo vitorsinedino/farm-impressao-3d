@@ -5,6 +5,7 @@ import {
   Pedido,
   StatusPedido,
   TrabalhoImpressao,
+  proximoNumero,
   type Usuario,
 } from '../domain/index.js'
 import type { Repositorios } from '../repositories/index.js'
@@ -16,7 +17,7 @@ export class PedidoService {
   criar(usuario: Usuario, dados: { clienteId: string; prazo: string; itens: { pecaId: string; quantidade: number }[] }): Pedido {
     usuario.garantir(Acao.GERENCIAR_PEDIDOS)
     const cliente = this.r.clientes.buscar(dados.clienteId)
-    const pedido = new Pedido({ clienteId: cliente.id, prazo: dados.prazo })
+    const pedido = new Pedido({ clienteId: cliente.id, prazo: dados.prazo, numero: proximoNumero(this.r.pedidos.listar(), 1001) })
     for (const i of dados.itens ?? []) pedido.adicionarItem(this.r.pecas.buscar(i.pecaId), i.quantidade)
     cliente.registrarPedido(pedido.id)
     this.r.pedidos.salvar(pedido)
@@ -71,10 +72,11 @@ export class PedidoService {
     pedido.garantirPodeGerarTrabalhos()
     const trabalhos = this.r.trabalhos.listar()
     const novos: TrabalhoImpressao[] = []
+    let numero = proximoNumero(trabalhos, 1)
     for (const item of pedido.itens) {
       const emAndamento = trabalhos.filter((t) => t.itemId === item.id && t.estaAtivo()).length
       for (let n = 0; n < item.quantidadeAGerar(emAndamento); n++) {
-        novos.push(new TrabalhoImpressao({ pedidoId: pedido.id, itemId: item.id, pecaId: item.pecaId }))
+        novos.push(new TrabalhoImpressao({ numero: numero++, pedidoId: pedido.id, itemId: item.id, pecaId: item.pecaId }))
       }
     }
     if (novos.length) {
@@ -125,10 +127,11 @@ export class PedidoService {
     return {
       ...pedido.toJSON(),
       clienteNome: cliente?.nome ?? '(removido)',
+      clienteContato: cliente?.contato ?? '',
       subtotalCentavos: pedido.subtotal(),
       totalCentavos: pedido.total(),
       progressoPct: pedido.progressoPct(),
-      trabalhos: trabalhos.map((t) => ({ id: t.id, itemId: t.itemId, status: t.status, tentativa: t.tentativa })),
+      trabalhos: trabalhos.map((t) => ({ id: t.id, numero: t.numero, itemId: t.itemId, status: t.status, tentativa: t.tentativa })),
     }
   }
 

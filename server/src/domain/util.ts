@@ -28,6 +28,11 @@ export function exigirVolume(v: Volume, campo: string): Volume {
   return { x: v.x, y: v.y, z: v.z }
 }
 
+/** Próximo número curto de uma coleção (pedidos, trabalhos, carretéis). */
+export function proximoNumero(lista: { numero: number }[], inicial = 1): number {
+  return Math.max(inicial - 1, ...lista.map((x) => x.numero || 0)) + 1
+}
+
 export const MS_POR_HORA = 3_600_000
 export const MS_POR_DIA = 24 * MS_POR_HORA
 

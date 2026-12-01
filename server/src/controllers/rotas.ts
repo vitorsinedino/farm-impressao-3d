@@ -28,8 +28,8 @@ export function criarRotas(r: Repositorios, sv: Servicos, auth: Autenticacao): R
     res.json(u(req).toPublico())
   })
 
-  api.get('/painel', (_req, res) => {
-    res.json(sv.relatorios.painel())
+  api.get('/painel', (req, res) => {
+    res.json(sv.relatorios.painel(u(req)))
   })
 
   // ---------- Impressoras (F01, F18) ----------
@@ -159,6 +159,9 @@ export function criarRotas(r: Repositorios, sv: Servicos, auth: Autenticacao): R
   // ---------- Trabalhos (F09 a F14) ----------
   api.get('/trabalhos/fila', (req, res) => {
     res.json(sv.trabalhos.fila(u(req)))
+  })
+  api.get('/trabalhos/:id/opcoes', (req, res) => {
+    res.json(sv.trabalhos.opcoes(u(req), id(req)))
   })
   api.post('/trabalhos/:id/iniciar', exigir(Acao.INICIAR_TRABALHO), (req, res) => {
     res.json(sv.trabalhos.iniciar(u(req), id(req), s.validar(s.iniciarSchema, req.body)))

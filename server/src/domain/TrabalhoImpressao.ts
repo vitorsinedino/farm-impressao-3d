@@ -43,6 +43,8 @@ export interface ContextoInicio {
 
 export class TrabalhoImpressao {
   readonly id: string
+  /** Número curto para a tela (T-0181). */
+  numero: number
   readonly pedidoId: string
   readonly itemId: string
   readonly pecaId: string
@@ -58,6 +60,7 @@ export class TrabalhoImpressao {
 
   constructor(d: {
     id?: string
+    numero?: number
     pedidoId: string
     itemId: string
     pecaId: string
@@ -72,6 +75,7 @@ export class TrabalhoImpressao {
     criadoEm?: string
   }) {
     this.id = d.id ?? novoId()
+    this.numero = d.numero ?? 0
     exigir(d.pedidoId && d.itemId && d.pecaId, 'Trabalho precisa de pedido, item e peça')
     this.pedidoId = d.pedidoId
     this.itemId = d.itemId
@@ -274,6 +278,7 @@ export class TrabalhoImpressao {
   toJSON() {
     return {
       id: this.id,
+      numero: this.numero,
       pedidoId: this.pedidoId,
       itemId: this.itemId,
       pecaId: this.pecaId,

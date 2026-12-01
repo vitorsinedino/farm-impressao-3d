@@ -1,5 +1,6 @@
 import { Acao, StatusImpressora, StatusPedido, StatusTrabalho, type Usuario } from '../domain/index.js'
 import type { Repositorios } from '../repositories/index.js'
+import { TrabalhoService } from './TrabalhoService.js'
 
 export const LIMITE_ESTOQUE_BAIXO_G = Number(process.env.LIMITE_ESTOQUE_BAIXO_G ?? 250)
 /** A partir de quantos % do limite de horas o painel já avisa da manutenção. */
@@ -29,6 +30,7 @@ export class RelatorioService {
         const custoPerdido = minhasFalhas.reduce((s, f) => s + f.custoPerdido(), 0)
         return {
           pedidoId: p.id,
+          pedidoNumero: p.numero,
           clienteNome: clientes.get(p.clienteId) ?? '(removido)',
           status: p.status,
           prazo: p.prazo,
@@ -82,52 +84,101 @@ export class RelatorioService {
         .listar()
         .filter((f) => f.pesoRestanteG < LIMITE_ESTOQUE_BAIXO_G)
         .sort((a, b) => a.pesoRestanteG - b.pesoRestanteG)
-        .map((f) => ({ id: f.id, descricao: f.descricao, material: f.material, cor: f.cor, pesoRestanteG: f.pesoRestanteG })),
+        .map((f) => ({ id: f.id, numero: f.numero, descricao: f.descricao, material: f.material, cor: f.cor, pesoRestanteG: f.pesoRestanteG })),
     }
   }
 
-  painel() {
+  painel(usuario: Usuario) {
     const impressoras = this.r.impressoras.listar()
     const trabalhos = this.r.trabalhos.listar()
-    const pecas = new Map(this.r.pecas.listar().map((p) => [p.id, p.nome]))
+    const pecas = new Map(this.r.pecas.listar().map((p) => [p.id, p]))
     const pedidos = this.r.pedidos.listar()
-    const alertas: { tipo: string; mensagem: string }[] = []
+    const clientes = new Map(this.r.clientes.listar().map((c) => [c.id, c.nome]))
+    const naFila = trabalhos.filter((t) => t.status === StatusTrabalho.NA_FILA)
+    const alertas: { tipo: string; titulo: string; mensagem: string; link: string; acao: string }[] = []
 
     for (const i of impressoras) {
       const pct = (i.horasDesdeManutencao / i.limiteHorasManutencao) * 100
-      if (i.precisaManutencao()) alertas.push({ tipo: 'MANUTENCAO', mensagem: `${i.nome} atingiu o limite de horas e está bloqueada até registrar manutenção` })
-      else if (pct >= ALERTA_MANUTENCAO_PCT) alertas.push({ tipo: 'MANUTENCAO', mensagem: `${i.nome} está com ${Math.round(pct)}% das horas até a manutenção` })
-    }
-    for (const f of this.estoqueBaixo().filamentos) {
-      alertas.push({ tipo: 'ESTOQUE', mensagem: `${f.descricao} com ${f.pesoRestanteG} g` })
+      if (i.status === StatusImpressora.DESATIVADA || i.status === StatusImpressora.EM_MANUTENCAO) continue
+      if (i.precisaManutencao()) {
+        alertas.push({
+          tipo: 'MANUTENCAO',
+          titulo: `${i.nome} atingiu ${Math.round(i.horasDesdeManutencao)} h desde a última manutenção (limite ${i.limiteHorasManutencao} h)`,
+          mensagem: 'Novos trabalhos ficam bloqueados nela até registrar a manutenção. RN04 · ManutencaoPendenteError',
+          link: `/impressoras?id=${i.id}`,
+          acao: 'Registrar manutenção',
+        })
+      } else if (pct >= ALERTA_MANUTENCAO_PCT) {
+        alertas.push({
+          tipo: 'MANUTENCAO_PROXIMA',
+          titulo: `${i.nome} está com ${Math.round(pct)}% das horas até a manutenção`,
+          mensagem: `${Math.round(i.horasDesdeManutencao)} de ${i.limiteHorasManutencao} h. Planeje a parada antes do bloqueio.`,
+          link: `/impressoras?id=${i.id}`,
+          acao: 'Ver impressora',
+        })
+      }
     }
     for (const p of pedidos.filter((p) => p.precisaRevisao && p.estaAtivo())) {
-      alertas.push({ tipo: 'REVISAO', mensagem: `Pedido de prazo ${p.prazo.slice(0, 10)} precisa de revisão: ${p.observacaoRevisao ?? ''}` })
+      alertas.push({
+        tipo: 'REVISAO',
+        titulo: `Pedido #${p.numero} sinalizado para revisão`,
+        mensagem: `${p.observacaoRevisao ?? ''} (${clientes.get(p.clienteId) ?? ''}). RN10`,
+        link: `/pedidos/${p.id}`,
+        acao: 'Ver pedido',
+      })
+    }
+    const baixo = this.estoqueBaixo().filamentos
+    if (baixo.length) {
+      alertas.push({
+        tipo: 'ESTOQUE',
+        titulo: `Estoque baixo em ${baixo.length} carretel(is)`,
+        mensagem: baixo.slice(0, 4).map((f) => `${f.descricao} F-${String(f.numero).padStart(3, '0')} (${f.pesoRestanteG} g)`).join(' · '),
+        link: '/filamentos',
+        acao: 'Ver filamentos',
+      })
     }
 
     const contar = (s: StatusTrabalho) => trabalhos.filter((t) => t.status === s).length
+    const lista = impressoras
+      .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR', { numeric: true }))
+      .map((i) => {
+        const t = i.trabalhoAtualId ? trabalhos.find((x) => x.id === i.trabalhoAtualId) : undefined
+        const pd = t ? pedidos.find((p) => p.id === t.pedidoId) : undefined
+        const progresso = t ? TrabalhoService.progresso(t) : 0
+        const restanteMin = t?.tempoEstimadoMin ? Math.max(0, Math.round(t.tempoEstimadoMin * (1 - progresso / 100))) : null
+        return {
+          ...i.toJSON(),
+          precisaManutencao: i.precisaManutencao(),
+          atribuida: usuario.podeOperar(i),
+          compativeisNaFila: naFila.filter((x) => {
+            const pc = pecas.get(x.pecaId)
+            return pc ? i.aceita(pc) : false
+          }).length,
+          trabalho: t
+            ? {
+                id: t.id,
+                numero: t.numero,
+                peca: pecas.get(t.pecaId)?.nome ?? '',
+                pedidoId: t.pedidoId,
+                pedidoNumero: pd?.numero ?? 0,
+                cores: t.alocacoes.map((a) => a.cor),
+                inicio: t.inicio,
+                tempoEstimadoMin: t.tempoEstimadoMin,
+                progressoPct: progresso,
+                restanteMin,
+              }
+            : null,
+        }
+      })
+
     return {
-      impressoras: impressoras.map((i) => ({
-        ...i.toJSON(),
-        precisaManutencao: i.precisaManutencao(),
-        trabalhoPeca: i.trabalhoAtualId ? pecas.get(trabalhos.find((t) => t.id === i.trabalhoAtualId)?.pecaId ?? '') ?? null : null,
-      })),
-      emAndamento: trabalhos
-        .filter((t) => t.status === StatusTrabalho.IMPRIMINDO || t.status === StatusTrabalho.POS_PROCESSAMENTO)
-        .map((t) => ({
-          id: t.id,
-          status: t.status,
-          peca: pecas.get(t.pecaId) ?? '',
-          impressora: impressoras.find((i) => i.id === t.impressoraId)?.nome ?? '',
-          inicio: t.inicio,
-          tempoEstimadoMin: t.tempoEstimadoMin,
-        })),
+      impressoras: lista,
       contadores: {
         naFila: contar(StatusTrabalho.NA_FILA),
         imprimindo: contar(StatusTrabalho.IMPRIMINDO),
         posProcessamento: contar(StatusTrabalho.POS_PROCESSAMENTO),
         falhou: contar(StatusTrabalho.FALHOU),
-        impressorasDisponiveis: impressoras.filter((i) => i.status === StatusImpressora.DISPONIVEL).length,
+        estoqueBaixo: baixo.length,
         pedidosAbertos: pedidos.filter((p) => p.status === StatusPedido.ABERTO || p.status === StatusPedido.EM_PRODUCAO).length,
       },
       alertas,

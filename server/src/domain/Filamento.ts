@@ -10,6 +10,7 @@ import { exigir, exigirInteiro, exigirTexto, horasEntre, novoId } from './util.j
 
 interface DadosFilamento {
   id?: string
+  numero?: number
   marca: string
   cor: string
   pesoRestanteG: number
@@ -20,6 +21,8 @@ interface DadosFilamento {
 
 export abstract class Filamento {
   readonly id: string
+  /** Número curto para a tela (F-021). */
+  numero: number
   marca: string
   cor: string
   pesoRestanteG: number
@@ -30,6 +33,7 @@ export abstract class Filamento {
 
   constructor(d: DadosFilamento) {
     this.id = d.id ?? novoId()
+    this.numero = d.numero ?? 0
     this.marca = exigirTexto(d.marca, 'Marca')
     this.cor = exigirTexto(d.cor, 'Cor')
     this.pesoRestanteG = exigirInteiro(d.pesoRestanteG, 'Peso restante (g)')
@@ -87,6 +91,7 @@ export abstract class Filamento {
     return {
       tipo: this.material,
       id: this.id,
+      numero: this.numero,
       marca: this.marca,
       cor: this.cor,
       pesoRestanteG: this.pesoRestanteG,
