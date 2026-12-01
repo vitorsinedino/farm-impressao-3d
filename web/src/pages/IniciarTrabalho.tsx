@@ -125,7 +125,7 @@ export default function IniciarTrabalho() {
                 return (
                   <label
                     key={i.id}
-                    className={`flex min-h-11 cursor-pointer items-start gap-2.5 rounded-md border-2 px-3 py-2.5 ${on ? 'border-primaria bg-[#f0f7fe]' : 'border-[#c5ccd3] bg-white'}`}
+                    className={`flex min-h-11 shrink-0 cursor-pointer items-start gap-2.5 rounded-md border-2 px-3 py-2.5 ${on ? 'border-primaria bg-[#f0f7fe]' : 'border-[#c5ccd3] bg-white'}`}
                   >
                     <input
                       type="radio"
@@ -157,7 +157,7 @@ export default function IniciarTrabalho() {
               </summary>
               <div className="mt-2 flex max-h-[320px] flex-col gap-2 overflow-y-auto">
                 {bloqueadas.map((i: any) => (
-                  <div key={i.id} className="flex flex-col gap-0.5 rounded-md border border-dashed border-borda-campo bg-cinza-suave px-3 py-2.5">
+                  <div key={i.id} className="flex shrink-0 flex-col gap-0.5 rounded-md border border-dashed border-borda-campo bg-cinza-suave px-3 py-2.5">
                     <span className="text-sm font-medium">
                       {i.nome} · {modeloCurto(i.modelo)}
                     </span>
@@ -195,7 +195,7 @@ export default function IniciarTrabalho() {
                     return (
                       <label
                         key={f.id}
-                        className={`flex min-h-11 cursor-pointer items-start gap-2.5 rounded-md border-2 px-3 py-2.5 ${on ? 'border-primaria bg-[#f0f7fe]' : 'border-[#c5ccd3] bg-white'}`}
+                        className={`flex min-h-11 shrink-0 cursor-pointer items-start gap-2.5 rounded-md border-2 px-3 py-2.5 ${on ? 'border-primaria bg-[#f0f7fe]' : 'border-[#c5ccd3] bg-white'}`}
                       >
                         <input
                           type="radio"
