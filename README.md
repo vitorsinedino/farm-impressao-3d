@@ -351,17 +351,12 @@ O Railway roda `npm install` e `npm run build`, e inicia o servidor direto com `
 
 ## Roteiro da apresentação
 
-1. **Diagrama:** mostrar `docs/uml.png` (3 hierarquias, composições e multiplicidades) e `docs/estados.png`.
-2. **Sistema funcionando** (login como Administrador):
-   - Painel: as 25 impressoras com foto, estado e progresso, alertas de manutenção (KX-11 passou de 500 h e está bloqueada, KX-03 a 91% do limite) e o pedido sinalizado para revisão depois da terceira falha.
-   - Fila: ordenada por prazo. Iniciar a Engrenagem PETG com um carretel PETG Cinza, que nunca foi seco, e mostrar o `FilamentoUmidoError`. Ir em Filamentos, registrar a secagem e iniciar de novo.
-   - Na tela Iniciar trabalho, mostrar as impressoras bloqueadas e o motivo de cada uma (A1 mini não aceita peça multicor, RN06; KX-11 com manutenção pendente, RN04).
-   - Concluir impressão, registrar falha a 40% e reenfileirar; mostrar o filamento debitado e o relatório de falhas.
-   - Entrar como Operador e tentar iniciar numa impressora fora das atribuídas (KX-08 em diante): `AcessoNegadoError`.
-   - Como Administrador, desconto acima de 15%: `DescontoNaoAutorizadoError`. Cancelar um pedido em cascata.
-   - Administração: atribuição de impressoras por operador e relatório de consumo e margem por pedido.
-3. **Situações de risco:** tabela acima.
-4. **Código:** `TrabalhoImpressao.iniciar()`, `Filamento.validarUso()` nas 3 subclasses, `JsonRepositorio` e os testes (`npm test`).
+O roteiro completo, passo a passo e ligado aos critérios de avaliação, está em [docs/ROTEIRO_APRESENTACAO.md](docs/ROTEIRO_APRESENTACAO.md). Ele segue a ordem pedida na atividade:
+
+1. **Diagrama:** `docs/uml.png` (18 classes, 3 hierarquias, composições, multiplicidades e visibilidade) e `docs/estados.png`.
+2. **Sistema funcionando:** painel e alertas, `FilamentoUmidoError` ao vivo, impressoras bloqueadas por regra, ciclo do trabalho (concluir, aprovar, falhar, reenfileirar), desconto acima do limite, cancelamento em cascata, manutenção, perfis Administrador e Operador e relatórios.
+3. **Situações de risco:** as 5 da tabela acima, com a demonstração ao vivo do operador desativado.
+4. **Código:** `TrabalhoImpressao`, `Filamento`, `Impressora`, `Usuario`, exceções, `JsonRepositorio`, serviços e `npm test`.
 
 ## Lista de verificação da entrega
 
@@ -369,6 +364,7 @@ O Railway roda `npm install` e `npm run build`, e inicia o servidor direto com `
 - [x] Instruções para rodar localmente
 - [x] Regras de negócio não implementadas
 - [x] 5 situações de risco
+- [x] Roteiro da apresentação (`docs/ROTEIRO_APRESENTACAO.md`)
 - [x] Diagrama UML com todas as classes, relações e multiplicidades
 - [x] Usuários de demonstração (um Administrador e um Operador) e dados iniciais
 - [x] Sistema no ar no Railway e plano B rodando local
