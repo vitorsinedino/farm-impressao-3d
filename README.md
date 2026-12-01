@@ -342,12 +342,12 @@ railway init
 railway add --service farm-impressao-3d
 railway volume add --mount-path /data
 railway variables --set DATA_DIR=/data --set NODE_ENV=production --set JWT_SECRET=<segredo> \
-  --set ADMIN_EMAIL=<email> --set ADMIN_PASSWORD=<senha> --set ADMIN_NOME="<nome>"
+  --set ADMIN_EMAIL=<email> --set ADMIN_PASSWORD=<senha> --set ADMIN_NOME="<nome>" \n  --set RAILPACK_START_CMD="node dist/server/index.js"
 railway up
 railway domain
 ```
 
-O Railway roda `npm install`, `npm run build` e `npm start`. Plano B na apresentação: rodar local com `npm install && npm start`.
+O Railway roda `npm install` e `npm run build`, e inicia o servidor direto com `node dist/server/index.js` (variável `RAILPACK_START_CMD` e `railway.json`). Sem o `npm` no meio, o sinal SIGTERM que o Railway manda ao trocar de versão chega ao servidor, que encerra limpo; com o `npm start` a versão antiga aparecia como "crashed". Plano B na apresentação: rodar local com `npm install && npm start`.
 
 ## Roteiro da apresentação
 
