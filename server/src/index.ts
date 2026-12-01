@@ -9,6 +9,19 @@ const webDir = process.env.WEB_DIR ?? join(aqui, '..', 'web')
 const porta = Number(process.env.PORT ?? 3000)
 
 const { app } = criarApp({ dataDir, webDir })
-app.listen(porta, () => {
+const servidor = app.listen(porta, () => {
   console.log(`Farm 3D no ar em http://localhost:${porta} (dados em ${dataDir})`)
 })
+
+/**
+ * Desligamento limpo: o Railway manda SIGTERM ao trocar de versão. Sem isso o processo
+ * morria pelo sinal e a plataforma registrava a versão antiga como "crashed".
+ * As gravações em arquivo são síncronas, então basta parar de aceitar conexões.
+ */
+function desligar(sinal: string) {
+  console.log(`[servidor] ${sinal} recebido, encerrando`)
+  servidor.close(() => process.exit(0))
+  setTimeout(() => process.exit(0), 5000).unref()
+}
+process.on('SIGTERM', () => desligar('SIGTERM'))
+process.on('SIGINT', () => desligar('SIGINT'))
