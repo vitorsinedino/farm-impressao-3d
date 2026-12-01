@@ -475,7 +475,7 @@ function NovoPedido({ aoFechar, aoCriar }: { aoFechar: () => void; aoCriar: (p: 
               aria-label={`Quantidade do item ${idx + 1}`}
               type="number"
               min={1}
-              className="w-20 shrink-0"
+              className="!w-20 shrink-0"
               value={it.quantidade}
               onChange={(e) => setItens((l) => l.map((x, i) => (i === idx ? { ...x, quantidade: Number(e.target.value) } : x)))}
             />

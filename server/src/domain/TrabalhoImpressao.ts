@@ -232,7 +232,7 @@ export class TrabalhoImpressao {
 
     if (this.tentativa >= MAX_TENTATIVAS) {
       this.transicionar(StatusTrabalho.CANCELADO)
-      ctx.pedido.sinalizarRevisao(`Trabalho de ${this.itemId} cancelado após ${MAX_TENTATIVAS} falhas`)
+      ctx.pedido.sinalizarRevisao(`Trabalho T-${String(this.numero).padStart(4, '0')} cancelado após ${MAX_TENTATIVAS} falhas`)
     }
     return registro
   }
