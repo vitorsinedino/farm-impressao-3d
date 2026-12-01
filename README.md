@@ -2,10 +2,7 @@
 
 | Integrante | Matrícula |
 | --- | --- |
-| Vitor Sinedino | _preencher_ |
-| _Integrante 2_ | _preencher_ |
-| _Integrante 3_ | _preencher_ |
-| _Integrante 4_ | _preencher_ |
+| Vitor Sinedino | 20260040758 |
 
 - Repositório: https://github.com/vitorsinedino/farm-impressao-3d
 - Sistema no ar (Railway): https://farm-impressao-3d-production.up.railway.app
@@ -368,12 +365,12 @@ O Railway roda `npm install`, `npm run build` e `npm start`. Plano B na apresent
 
 ## Lista de verificação da entrega
 
-- [x] README com nomes, matrículas e link do repositório (preencher matrículas)
+- [x] README com nome, matrícula e link do repositório
 - [x] Instruções para rodar localmente
 - [x] Regras de negócio não implementadas
 - [x] 5 situações de risco
 - [x] Diagrama UML com todas as classes, relações e multiplicidades
 - [x] Usuários de demonstração (um Administrador e um Operador) e dados iniciais
 - [x] Sistema no ar no Railway e plano B rodando local
-- [ ] Código-fonte zipado e enviado no SIGAA por uma pessoa do grupo
-- [ ] Grupo registrado na planilha do professor
+- [ ] Código-fonte zipado e enviado no SIGAA
+- [ ] Nome registrado na planilha do professor
