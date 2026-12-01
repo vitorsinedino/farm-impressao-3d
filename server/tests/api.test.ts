@@ -32,38 +32,43 @@ describe('API', () => {
   })
 
   it('RN13: fila vem ordenada pelo prazo do pedido', async () => {
-    const f = await fila()
+    const f = (await fila()).filter((t) => !['CONCLUIDO', 'CANCELADO'].includes(t.status))
     const prazos = f.map((t) => t.prazo)
     expect(prazos).toEqual([...prazos].sort())
     expect(f.length).toBeGreaterThan(0)
   })
 
   it('PETG sem secagem devolve FilamentoUmidoError com a mensagem da regra', async () => {
-    const t = (await fila()).find((x) => x.peca.materialExigido === 'PETG' && x.status === 'NA_FILA')
-    const petg = t.carreteisPorCor[0].carreteis[0]
-    const prusa = t.impressorasCompativeis.find((i: any) => i.nome === 'Prusa MK4')
-    const r = await admin
-      .post(`/api/trabalhos/${t.id}/iniciar`)
-      .send({ impressoraId: prusa.id, carreteis: [{ cor: 'Azul', filamentoId: petg.id }] })
-      .expect(422)
+    const t = (await fila()).find((x) => x.peca.nome === 'Engrenagem PETG' && x.status === 'NA_FILA')
+    const op = (await admin.get(`/api/trabalhos/${t.id}/opcoes`).expect(200)).body
+    const livre = op.impressoras.find((i: any) => !i.motivo)
+    const petg = op.cores[0].carreteis.find((f: any) => f.material === 'PETG' && f.regra === 'FilamentoUmidoError')
+    const corpo = { impressoraId: livre.id, carreteis: [{ cor: 'Cinza', filamentoId: petg.id }] }
+    const r = await admin.post(`/api/trabalhos/${t.id}/iniciar`).send(corpo).expect(422)
     expect(r.body.erro.tipo).toBe('FilamentoUmidoError')
     await admin.post(`/api/filamentos/${petg.id}/secagem`).expect(200)
-    await admin
-      .post(`/api/trabalhos/${t.id}/iniciar`)
-      .send({ impressoraId: prusa.id, carreteis: [{ cor: 'Azul', filamentoId: petg.id }] })
-      .expect(200)
+    await admin.post(`/api/trabalhos/${t.id}/iniciar`).send(corpo).expect(200)
   })
 
   it('RN14: operador não inicia em impressora não atribuída; RN05 impressora ocupada', async () => {
-    const f = await fila(operador)
-    const t = f.find((x) => x.peca.nome === 'Suporte de headset' && x.status === 'NA_FILA')
-    const prusa = t.impressorasCompativeis.find((i: any) => i.nome === 'Prusa MK4')
-    const carreteis = [{ cor: 'Preto', filamentoId: t.carreteisPorCor[0].carreteis[0].id }]
-    const r = await operador.post(`/api/trabalhos/${t.id}/iniciar`).send({ impressoraId: prusa.id, carreteis }).expect(403)
+    const t = (await fila(operador)).find((x) => x.peca.nome === 'Polvo articulado' && x.status === 'NA_FILA')
+    const op = (await operador.get(`/api/trabalhos/${t.id}/opcoes`).expect(200)).body
+    const carreteis = op.cores.map((c: any) => ({ cor: c.cor, filamentoId: c.carreteis[0].id }))
+    const naoMinha = op.impressoras.find((i: any) => !i.motivo && !i.atribuida)
+    const r = await operador.post(`/api/trabalhos/${t.id}/iniciar`).send({ impressoraId: naoMinha.id, carreteis }).expect(403)
     expect(r.body.erro.tipo).toBe('AcessoNegadoError')
-    const bambu = t.impressorasCompativeis.find((i: any) => i.tipo === 'MULTICOR')
-    const r2 = await operador.post(`/api/trabalhos/${t.id}/iniciar`).send({ impressoraId: bambu.id, carreteis }).expect(409)
+    const ocupada = op.impressoras.find((i: any) => i.atribuida && i.status === 'IMPRIMINDO')
+    const r2 = await operador.post(`/api/trabalhos/${t.id}/iniciar`).send({ impressoraId: ocupada.id, carreteis }).expect(409)
     expect(r2.body.erro.tipo).toBe('ImpressoraIndisponivelError')
+  })
+
+  it('a frota real vem no seed', async () => {
+    const imps = (await admin.get('/api/impressoras').expect(200)).body
+    const por = (m: string) => imps.filter((i: any) => i.modelo.includes(m)).length
+    expect([por('Kobra X'), por('A1 + AMS'), por('A1 mini'), por('Creator 5')]).toEqual([14, 5, 4, 2])
+    const fil = (await admin.get('/api/filamentos').expect(200)).body
+    expect(fil.filter((f: any) => f.material === 'PLA').length).toBe(56)
+    expect(fil.filter((f: any) => f.material === 'PETG').length).toBe(110)
   })
 
   it('perfil: operador não acessa relatórios, usuários nem desconto', async () => {

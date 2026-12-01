@@ -158,6 +158,8 @@ export class RelatorioService {
             ? {
                 id: t.id,
                 numero: t.numero,
+                tentativa: t.tentativa,
+                alocacoes: t.alocacoes.map((a) => a.toJSON()),
                 peca: pecas.get(t.pecaId)?.nome ?? '',
                 pedidoId: t.pedidoId,
                 pedidoNumero: pd?.numero ?? 0,
