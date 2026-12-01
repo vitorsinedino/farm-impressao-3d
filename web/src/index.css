@@ -1,11 +1,43 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-sans: "Roboto", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, Menlo, Consolas, monospace;
+
+  --color-fundo: #f1f3f5;
+  --color-superficie: #ffffff;
+  --color-texto: #1f2933;
+  --color-texto-2: #3a4654;
+  --color-apagado: #5f6b7a;
+  --color-linha: #dfe3e8;
+  --color-borda-campo: #8a94a0;
+  --color-neutro: #37424f;
+  --color-primaria: #1976d2;
+  --color-primaria-texto: #1565c0;
+  --color-primaria-suave: #e3f0fc;
+  --color-sucesso: #2e7d32;
+  --color-sucesso-texto: #256b29;
+  --color-atencao: #f59f00;
+  --color-atencao-texto: #8a5300;
+  --color-atencao-suave: #fff8e6;
+  --color-perigo: #d32f2f;
+  --color-perigo-texto: #c62828;
+  --color-perigo-suave: #fde7e7;
+  --color-cinza-suave: #f6f7f9;
+  --color-trilho: #e3e7eb;
+
+  --shadow-cartao: 0 1px 3px rgba(16, 24, 40, 0.14);
+  --shadow-menu: 1px 0 3px rgba(16, 24, 40, 0.1);
 }
 
 html { -webkit-text-size-adjust: 100%; }
 body { min-height: 100vh; min-height: 100dvh; }
+a { color: var(--color-primaria-texto); }
+a:hover { color: #0d47a1; }
 
 /* Inputs com 16px evitam o zoom automático do iOS */
 input, select, textarea { font-size: 16px; }
+
+.listras {
+  background: repeating-linear-gradient(-45deg, #1976d2 0 8px, #2f8be6 8px 16px);
+}

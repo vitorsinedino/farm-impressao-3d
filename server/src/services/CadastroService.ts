@@ -11,6 +11,7 @@ import {
   TipoManutencao,
   Usuario,
   ValidacaoError,
+  proximoNumero,
   type Material,
 } from '../domain/index.js'
 import type { Repositorios } from '../repositories/index.js'
@@ -84,7 +85,7 @@ export class CadastroService {
   // ---------- Filamentos (F02, F19) ----------
   criarFilamento(usuario: Usuario, dados: any): Filamento {
     usuario.garantir(Acao.GERENCIAR_FILAMENTOS)
-    const f = Filamento.fromJSON({ ...dados, tipo: dados.material, id: undefined })
+    const f = Filamento.fromJSON({ ...dados, tipo: dados.material, id: undefined, numero: proximoNumero(this.r.filamentos.listar()) })
     this.r.filamentos.salvar(f)
     return f
   }

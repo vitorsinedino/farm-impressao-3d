@@ -21,6 +21,7 @@ export const loginSchema = z.object({ email: z.string().trim(), senha: z.string(
 
 const impressoraBase = {
   nome: texto,
+  modelo: z.string().trim().max(80).optional(),
   volume,
   tempMaxBico: inteiro(150),
   extrusoraDireta: z.boolean(),
@@ -33,6 +34,7 @@ export const impressoraCriarSchema = z.discriminatedUnion('tipo', [
 ])
 export const impressoraAtualizarSchema = z.object({
   nome: texto.optional(),
+  modelo: z.string().trim().max(80).optional(),
   volume: volume.optional(),
   tempMaxBico: inteiro(150).optional(),
   extrusoraDireta: z.boolean().optional(),

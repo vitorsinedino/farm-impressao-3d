@@ -15,6 +15,7 @@ export type TipoImpressora = 'MONOCROMATICA' | 'MULTICOR'
 interface DadosImpressora {
   id?: string
   nome: string
+  modelo?: string
   volume: Volume
   tempMaxBico: number
   extrusoraDireta: boolean
@@ -27,6 +28,8 @@ interface DadosImpressora {
 export abstract class Impressora {
   readonly id: string
   nome: string
+  /** Modelo comercial (ex.: Anycubic Kobra X), usado na foto e no filtro do painel. */
+  modelo: string
   volume: Volume
   tempMaxBico: number
   extrusoraDireta: boolean
@@ -39,6 +42,7 @@ export abstract class Impressora {
   constructor(d: DadosImpressora) {
     this.id = d.id ?? novoId()
     this.nome = exigirTexto(d.nome, 'Nome da impressora')
+    this.modelo = d.modelo?.trim() ?? ''
     this.volume = exigirVolume(d.volume, 'Volume de impressão')
     this.tempMaxBico = exigirInteiro(d.tempMaxBico, 'Temperatura máxima do bico', 150)
     this.extrusoraDireta = Boolean(d.extrusoraDireta)
@@ -137,6 +141,7 @@ export abstract class Impressora {
       tipo: this.tipo,
       id: this.id,
       nome: this.nome,
+      modelo: this.modelo,
       volume: this.volume,
       tempMaxBico: this.tempMaxBico,
       extrusoraDireta: this.extrusoraDireta,

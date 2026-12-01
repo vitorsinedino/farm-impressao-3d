@@ -23,6 +23,8 @@ const TRANSICOES: Record<StatusPedido, StatusPedido[]> = {
 
 export class Pedido {
   readonly id: string
+  /** Número curto para a tela (#1041). */
+  numero: number
   readonly clienteId: string
   itens: ItemPedido[]
   prazo: string
@@ -35,6 +37,7 @@ export class Pedido {
 
   constructor(d: {
     id?: string
+    numero?: number
     clienteId: string
     itens?: any[]
     prazo: string
@@ -45,6 +48,7 @@ export class Pedido {
     observacaoRevisao?: string | null
   }) {
     this.id = d.id ?? novoId()
+    this.numero = d.numero ?? 0
     this.clienteId = exigirTexto(d.clienteId, 'Cliente')
     this.itens = (d.itens ?? []).map((i) => (i instanceof ItemPedido ? i : ItemPedido.fromJSON(i)))
     exigir(!Number.isNaN(Date.parse(d.prazo)), 'Prazo inválido')
@@ -192,6 +196,7 @@ export class Pedido {
   toJSON() {
     return {
       id: this.id,
+      numero: this.numero,
       clienteId: this.clienteId,
       itens: this.itens.map((i) => i.toJSON()),
       prazo: this.prazo,

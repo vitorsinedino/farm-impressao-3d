@@ -9,36 +9,86 @@
 
 - Repositório: https://github.com/vitorsinedino/farm-impressao-3d
 - Sistema no ar (Railway): https://farm-impressao-3d-production.up.railway.app
+- Como rodar localmente: [passo a passo abaixo](#como-rodar-localmente-passo-a-passo)
 
 Sistema para uma farm de impressão 3D controlar pedidos de clientes, a fila de trabalhos de impressão, as impressoras (com manutenção por horas de uso) e os carretéis de filamento (com regras de umidade e compatibilidade por material). As regras de negócio vivem dentro das entidades; os services só buscam, chamam e salvam.
 
-## Como rodar localmente
+## Como rodar localmente (passo a passo)
 
-Pré-requisito: Node.js 20 ou mais novo. Não precisa de banco de dados, os dados ficam em arquivos JSON na pasta `./data`.
+O sistema roda com um único comando e não precisa de banco de dados: os dados ficam em arquivos JSON na pasta `data/`, criada sozinha na primeira execução.
+
+### 1. Instalar o Node.js
+
+Instale o **Node.js 20 ou mais novo** (versão LTS) em https://nodejs.org. Para conferir, abra o terminal (Prompt de Comando, PowerShell ou Terminal do macOS/Linux) e rode:
+
+```bash
+node -v
+```
+
+Deve aparecer `v20` ou maior.
+
+### 2. Baixar o projeto
+
+Use uma das duas opções:
+
+- **Pelo zip:** descompacte `farm-impressao-3d.zip` e entre na pasta `farm-impressao-3d`.
+- **Pelo GitHub:**
+
+  ```bash
+  git clone https://github.com/vitorsinedino/farm-impressao-3d.git
+  cd farm-impressao-3d
+  ```
+
+### 3. Instalar e iniciar
+
+Dentro da pasta do projeto:
 
 ```bash
 npm install
 npm start
 ```
 
-Abra http://localhost:3000. O `npm start` gera o build sozinho na primeira vez. Na primeira execução o sistema cria os dados de demonstração.
+Na primeira vez o `npm start` gera o build do front e do servidor (leva alguns segundos) e depois mostra `Farm 3D no ar em http://localhost:3000`.
 
-| Perfil | E-mail | Senha |
+### 4. Abrir no navegador
+
+Acesse **http://localhost:3000** e entre com um dos usuários de demonstração (os botões da tela de login preenchem os dados):
+
+| Perfil | Login | Senha |
 | --- | --- | --- |
 | Administrador | admin@farm3d.dev | admin123 |
 | Operador | operador@farm3d.dev | operador123 |
 
-Outros comandos:
+O Operador só age nas impressoras atribuídas a ele (KX-01 a KX-07, A1-01 a A1-05, M-01 a M-03), então use o Administrador para ver tudo.
+
+### 5. Rodar os testes (opcional)
 
 ```bash
-npm test           # 38 testes (Vitest): as 16 regras, cada transição de estado e a API
+npm test
+```
+
+São 40 testes (Vitest) cobrindo as 16 regras de negócio, cada transição de estado e a API.
+
+### Problemas comuns
+
+- **Porta 3000 ocupada:** rode com outra porta, `PORT=3001 npm start` (no Windows PowerShell: `$env:PORT=3001; npm start`).
+- **Recomeçar com os dados iniciais:** pare o servidor, apague a pasta `data/` e rode `npm start` de novo.
+- **Erro de versão do Node:** confira o passo 1, versões abaixo da 20 não funcionam.
+
+### Outros comandos
+
+```bash
 npm run dev        # API com recarga automática em :3000 e front com Vite em :5173
 npm run typecheck  # checagem de tipos do servidor e do front
 ```
 
-Variáveis de ambiente opcionais: `PORT` (3000), `DATA_DIR` (`./data`), `JWT_SECRET` (gerado e salvo em `DATA_DIR` se ausente), `ADMIN_EMAIL` + `ADMIN_PASSWORD` + `ADMIN_NOME` (cria um administrador inicial), `SEED_DEMO=false` (não cria dados de demonstração), `LIMITE_ESTOQUE_BAIXO_G` (250).
+Variáveis de ambiente opcionais: `PORT` (3000), `DATA_DIR` (`./data`), `JWT_SECRET` (gerado e salvo em `DATA_DIR` se ausente), `ADMIN_EMAIL` + `ADMIN_PASSWORD` + `ADMIN_NOME` (cria um administrador inicial), `SEED_DEMO=false` (sobe só a frota e o estoque, sem pedidos de demonstração), `LIMITE_ESTOQUE_BAIXO_G` (250).
 
-Para recomeçar do zero, apague a pasta `data/` e rode `npm start` de novo.
+### Dados iniciais
+
+- **Frota (25 impressoras):** 14 Anycubic Kobra X (KX-01 a KX-14, multicor 4 slots), 5 Bambu Lab A1 com AMS lite (A1-01 a A1-05, multicor 4 slots), 4 Bambu Lab A1 mini (M-01 a M-04, monocromática) e 2 Flashforge Creator 5 (C5-01 e C5-02, 4 cabeças, sem purga).
+- **Estoque (166 carretéis de 1 kg):** 56 de PLA (verde, verde oliva, vermelho, vermelho bombeiro, prata, azul, amarelo, laranja, bege, dourado e marrom) e 110 de PETG (20 laranja, 20 amarelo, 10 verde, 20 branco, 10 preto, 10 cinza, 10 marrom e 10 caucasiano), com marca e custo por kg do histórico de compras. Carretel lacrado começa sem data de abertura e PETG começa sem secagem registrada, então precisa de secagem antes do primeiro uso (RN03).
+- **Demonstração:** clientes, peças, pedidos e trabalhos em vários estados (imprimindo, em inspeção, falhou, cancelado na terceira falha), horas de uso perto do limite de manutenção em algumas máquinas, KX-10 e A1-05 em manutenção e M-04 desativada.
 
 ## Arquitetura
 
@@ -280,13 +330,13 @@ O Railway roda `npm install`, `npm run build` e `npm start`. Plano B na apresent
 
 1. **Diagrama:** mostrar `docs/uml.png` (3 hierarquias, composições e multiplicidades) e `docs/estados.png`.
 2. **Sistema funcionando** (login como Administrador):
-   - Painel: alertas de manutenção (Prusa a 91%, Ender 3 #2 bloqueada) e estoque baixo (PLA Vermelho).
-   - Fila: ordenada por prazo. Iniciar a Engrenagem PETG na Prusa com o PETG Azul, que nunca foi seco, e mostrar o `FilamentoUmidoError`. Ir em Filamentos, registrar secagem e iniciar de novo.
-   - Iniciar a Capa TPU na Ender 3 #1 (bowden) e mostrar o `MaterialIncompativelError`.
+   - Painel: as 25 impressoras com foto, status e progresso, alertas de manutenção (KX-11 passou de 500 h e está bloqueada, KX-03 a 91% do limite) e o pedido sinalizado para revisão depois da terceira falha.
+   - Fila: ordenada por prazo. Iniciar a Engrenagem PETG com um carretel PETG Cinza, que nunca foi seco, e mostrar o `FilamentoUmidoError`. Ir em Filamentos, registrar a secagem e iniciar de novo.
+   - Na tela Iniciar trabalho, mostrar as impressoras bloqueadas e o motivo de cada uma (A1 mini não aceita peça multicor, RN06; KX-11 com manutenção pendente, RN04).
    - Concluir impressão, registrar falha a 40% e reenfileirar; mostrar o filamento debitado e o relatório de falhas.
-   - Entrar como Operador e tentar iniciar na Prusa (não atribuída): `AcessoNegadoError`. Tentar aplicar desconto: `AcessoNegadoError`.
+   - Entrar como Operador e tentar iniciar numa impressora fora das atribuídas (KX-08 em diante): `AcessoNegadoError`.
    - Como Administrador, desconto acima de 15%: `DescontoNaoAutorizadoError`. Cancelar um pedido em cascata.
-   - Administração: relatório de consumo e margem por pedido.
+   - Administração: atribuição de impressoras por operador e relatório de consumo e margem por pedido.
 3. **Situações de risco:** tabela acima.
 4. **Código:** `TrabalhoImpressao.iniciar()`, `Filamento.validarUso()` nas 3 subclasses, `JsonRepositorio` e os testes (`npm test`).
 

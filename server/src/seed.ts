@@ -1,8 +1,8 @@
 import {
   Administrador,
+  Cliente,
   FilamentoPETG,
   FilamentoPLA,
-  FilamentoTPU,
   ImpressoraMonocromatica,
   ImpressoraMulticor,
   Material,
@@ -10,9 +10,11 @@ import {
   Operador,
   Peca,
   StatusImpressora,
+  StatusTrabalho,
   Turno,
   Usuario,
-  Cliente,
+  type Filamento,
+  type Impressora,
 } from './domain/index.js'
 import type { Repositorios } from './repositories/index.js'
 import type { Servicos } from './services/index.js'
@@ -21,7 +23,6 @@ export const DEMO_ADMIN = { email: 'admin@farm3d.dev', senha: 'admin123' }
 export const DEMO_OPERADOR = { email: 'operador@farm3d.dev', senha: 'operador123' }
 
 const dias = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString()
-const horas = (n: number) => new Date(Date.now() + n * 3_600_000).toISOString()
 
 /** Garante o administrador definido por ADMIN_EMAIL e ADMIN_PASSWORD (não sobrescreve se já existir). */
 export function garantirAdminInicial(r: Repositorios): void {
@@ -41,107 +42,263 @@ export function garantirAdminInicial(r: Repositorios): void {
   console.log(`[seed] administrador inicial ${normalizado} criado`)
 }
 
-/** Dados de demonstração para a apresentação. Só roda com a base vazia. */
-export function semearDemo(r: Repositorios, sv: Servicos): void {
-  if (!r.usuarios.vazio() || process.env.SEED_DEMO === 'false') return
-  console.log('[seed] criando dados de demonstração')
+export const MODELOS = {
+  KOBRA_X: 'Anycubic Kobra X',
+  A1_AMS: 'Bambu Lab A1 + AMS lite',
+  A1_MINI: 'Bambu Lab A1 mini',
+  CREATOR_5: 'Flashforge Creator 5',
+}
 
-  const ender1 = new ImpressoraMonocromatica({
-    nome: 'Ender 3 #1', volume: { x: 220, y: 220, z: 250 }, tempMaxBico: 260, extrusoraDireta: false,
-    limiteHorasManutencao: 300, horasDesdeManutencao: 120, tempoTrocaManualMin: 5,
-  })
-  const prusa = new ImpressoraMonocromatica({
-    nome: 'Prusa MK4', volume: { x: 250, y: 210, z: 220 }, tempMaxBico: 290, extrusoraDireta: true,
-    limiteHorasManutencao: 400, horasDesdeManutencao: 365, tempoTrocaManualMin: 3,
-  })
-  const bambu = new ImpressoraMulticor({
-    nome: 'Bambu X1C + AMS', volume: { x: 256, y: 256, z: 256 }, tempMaxBico: 300, extrusoraDireta: true,
-    limiteHorasManutencao: 500, horasDesdeManutencao: 80, numeroSlots: 4, purgaPorTrocaG: 2,
-  })
-  const ender2 = new ImpressoraMonocromatica({
-    nome: 'Ender 3 #2', volume: { x: 220, y: 220, z: 250 }, tempMaxBico: 240, extrusoraDireta: false,
-    limiteHorasManutencao: 300, horasDesdeManutencao: 301, tempoTrocaManualMin: 5, status: StatusImpressora.EM_MANUTENCAO,
-  })
-  r.impressoras.salvar(ender1, prusa, bambu, ender2)
+/** Frota real da farm: 14 Kobra X, 5 A1 com AMS lite, 4 A1 mini e 2 Creator 5. */
+export function criarFrota(): Impressora[] {
+  const frota: Impressora[] = []
+  const dois = (n: number) => String(n).padStart(2, '0')
+  for (let i = 1; i <= 14; i++) {
+    frota.push(new ImpressoraMulticor({
+      nome: `KX-${dois(i)}`, modelo: MODELOS.KOBRA_X, volume: { x: 260, y: 260, z: 260 }, tempMaxBico: 300,
+      extrusoraDireta: true, limiteHorasManutencao: 500, numeroSlots: 4, purgaPorTrocaG: 6,
+    }))
+  }
+  for (let i = 1; i <= 5; i++) {
+    frota.push(new ImpressoraMulticor({
+      nome: `A1-${dois(i)}`, modelo: MODELOS.A1_AMS, volume: { x: 256, y: 256, z: 256 }, tempMaxBico: 300,
+      extrusoraDireta: true, limiteHorasManutencao: 500, numeroSlots: 4, purgaPorTrocaG: 8,
+    }))
+  }
+  for (let i = 1; i <= 4; i++) {
+    frota.push(new ImpressoraMonocromatica({
+      nome: `M-${dois(i)}`, modelo: MODELOS.A1_MINI, volume: { x: 180, y: 180, z: 180 }, tempMaxBico: 300,
+      extrusoraDireta: true, limiteHorasManutencao: 500, tempoTrocaManualMin: 5,
+    }))
+  }
+  for (let i = 1; i <= 2; i++) {
+    frota.push(new ImpressoraMulticor({
+      nome: `C5-${dois(i)}`, modelo: MODELOS.CREATOR_5, volume: { x: 256, y: 256, z: 256 }, tempMaxBico: 320,
+      extrusoraDireta: true, limiteHorasManutencao: 500, numeroSlots: 4, purgaPorTrocaG: 0,
+    }))
+  }
+  return frota
+}
+
+/** Horas desde a manutenção para a demonstração (algumas perto do limite de 500 h). */
+const HORAS: Record<string, number> = {
+  'KX-01': 312, 'KX-02': 88, 'KX-03': 455, 'KX-04': 120, 'KX-05': 204, 'KX-06': 37, 'KX-07': 260,
+  'KX-08': 301, 'KX-09': 149, 'KX-10': 500, 'KX-11': 503, 'KX-12': 66, 'KX-13': 410, 'KX-14': 190,
+  'A1-01': 233, 'A1-02': 75, 'A1-03': 118, 'A1-04': 342, 'A1-05': 498,
+  'M-01': 54, 'M-02': 140, 'M-03': 97, 'M-04': 611, 'C5-01': 28, 'C5-02': 31,
+}
+
+/** Frota e dados de demonstração para a apresentação. Só roda com a base vazia. */
+export function semearDemo(r: Repositorios, sv: Servicos): void {
+  if (!r.usuarios.vazio()) return
+  const demo = process.env.SEED_DEMO !== 'false'
+  console.log(`[seed] criando a frota, o estoque${demo ? ' e os dados de demonstração' : ''}`)
+
+  const frota = criarFrota()
+  for (const i of demo ? frota : []) {
+    i.horasDesdeManutencao = HORAS[i.nome] ?? 0
+    if (i.nome === 'KX-10' || i.nome === 'A1-05') i.status = StatusImpressora.EM_MANUTENCAO
+    if (i.nome === 'M-04') i.status = StatusImpressora.DESATIVADA
+  }
+  r.impressoras.salvar(...frota)
+  const imp = (nome: string) => frota.find((i) => i.nome === nome)!
 
   const admin = new Administrador({
     nome: 'Ana Admin', email: DEMO_ADMIN.email, senhaHash: Usuario.gerarHash(DEMO_ADMIN.senha), limiteDescontoPct: 15,
   })
   const operador = new Operador({
     nome: 'Otávio Operador', email: DEMO_OPERADOR.email, senhaHash: Usuario.gerarHash(DEMO_OPERADOR.senha),
-    turno: Turno.MANHA, impressorasAtribuidas: [ender1.id, bambu.id],
+    turno: Turno.MANHA,
+    impressorasAtribuidas: frota.filter((i) => /^(KX-0[1-7]|A1-|M-0[1-3])/.test(i.nome)).map((i) => i.id),
   })
   r.usuarios.salvar(admin, operador)
 
-  const plaPreto = new FilamentoPLA({ marca: 'Voolt3D', cor: 'Preto', pesoRestanteG: 1000, custoKgCentavos: 9900, diasMaxAberto: 30, abertoEm: dias(-5) })
-  const plaBranco = new FilamentoPLA({ marca: 'Voolt3D', cor: 'Branco', pesoRestanteG: 850, custoKgCentavos: 9900, diasMaxAberto: 30, abertoEm: dias(-3) })
-  const plaVermelho = new FilamentoPLA({ marca: '3D Fila', cor: 'Vermelho', pesoRestanteG: 180, custoKgCentavos: 10900, diasMaxAberto: 30, abertoEm: dias(-12) })
-  const plaCinza = new FilamentoPLA({ marca: 'Sunlu', cor: 'Cinza', pesoRestanteG: 600, custoKgCentavos: 8900, diasMaxAberto: 30, abertoEm: dias(-45) })
-  const petgAzul = new FilamentoPETG({ marca: '3D Fila', cor: 'Azul', pesoRestanteG: 1000, custoKgCentavos: 11900, horasValidadeSecagem: 72, tempBicoMin: 240 })
-  const petgPreto = new FilamentoPETG({ marca: 'Voolt3D', cor: 'Preto', pesoRestanteG: 750, custoKgCentavos: 11900, horasValidadeSecagem: 72, tempBicoMin: 240, ultimaSecagem: horas(-10), abertoEm: dias(-2) })
-  const tpuPreto = new FilamentoTPU({ marca: 'Sunlu', cor: 'Preto', pesoRestanteG: 500, custoKgCentavos: 18900, durezaShore: 95, fatorVelocidade: 2, ultimaSecagem: horas(-3) })
-  r.filamentos.salvar(plaPreto, plaBranco, plaVermelho, plaCinza, petgAzul, petgPreto, tpuPreto)
+  const estoque = criarEstoque()
+  r.filamentos.salvar(...estoque)
+  if (process.env.SEED_DEMO === 'false') return
 
-  const suporte = new Peca({
-    nome: 'Suporte de headset', dimensoes: { x: 120, y: 100, z: 150 }, tempoBaseMin: 180,
-    materialExigido: Material.PLA, gramasPorCor: [{ cor: 'Preto', gramas: 85 }], precoCentavos: 4500,
-  })
-  const chaveiro = new Peca({
-    nome: 'Chaveiro bicolor', dimensoes: { x: 50, y: 30, z: 4 }, tempoBaseMin: 25,
-    materialExigido: Material.PLA, gramasPorCor: [{ cor: 'Preto', gramas: 6 }, { cor: 'Branco', gramas: 4 }], trocasDeCor: 6, precoCentavos: 1200,
-  })
-  const engrenagem = new Peca({
-    nome: 'Engrenagem PETG', dimensoes: { x: 60, y: 60, z: 20 }, tempoBaseMin: 90,
-    materialExigido: Material.PETG, gramasPorCor: [{ cor: 'Azul', gramas: 40 }], precoCentavos: 3500,
-  })
-  const capa = new Peca({
-    nome: 'Capa flexível TPU', dimensoes: { x: 80, y: 160, z: 12 }, tempoBaseMin: 60,
-    materialExigido: Material.TPU, gramasPorCor: [{ cor: 'Preto', gramas: 30 }], precoCentavos: 4000,
-  })
-  const vaso = new Peca({
-    nome: 'Vaso decorativo', dimensoes: { x: 120, y: 120, z: 200 }, tempoBaseMin: 200,
-    materialExigido: Material.PLA, gramasPorCor: [{ cor: 'Cinza', gramas: 120 }], precoCentavos: 6000,
-  })
-  const placa = new Peca({
-    nome: 'Placa de sinalização grande', dimensoes: { x: 240, y: 240, z: 5 }, tempoBaseMin: 150,
-    materialExigido: Material.PLA, gramasPorCor: [{ cor: 'Branco', gramas: 140 }, { cor: 'Preto', gramas: 20 }], trocasDeCor: 1, precoCentavos: 8000,
-  })
-  r.pecas.salvar(suporte, chaveiro, engrenagem, capa, vaso, placa)
+  /** Pega o primeiro carretel da cor, marca como aberto e, se for PETG, como seco há pouco. */
+  const usados = new Set<string>()
+  const carretel = (material: Material, cor: string) => {
+    const f = estoque.find((x) => x.material === material && x.cor === cor && !usados.has(x.id))!
+    usados.add(f.id)
+    f.abertoEm = dias(-2)
+    if (material === Material.PETG) f.registrarSecagem(new Date(Date.now() - 6 * 3_600_000))
+    r.filamentos.salvar(f)
+    return f
+  }
+  const f = {
+    vermelho: carretel(Material.PLA, 'Vermelho'),
+    amarelo: carretel(Material.PLA, 'Amarelo'),
+    azul: carretel(Material.PLA, 'Azul'),
+    verde: carretel(Material.PLA, 'Verde'),
+    dourado: carretel(Material.PLA, 'Dourado'),
+    prata: carretel(Material.PLA, 'Prata'),
+    bege: carretel(Material.PLA, 'Bege'),
+    laranja: carretel(Material.PLA, 'Laranja'),
+    laranjaB: carretel(Material.PLA, 'Laranja'),
+    bombeiro: carretel(Material.PLA, 'Vermelho bombeiro'),
+    marrom: carretel(Material.PLA, 'Marrom'),
+    petgPreto: carretel(Material.PETG, 'Preto'),
+    petgLaranja: carretel(Material.PETG, 'Laranja'),
+    petgBranco: carretel(Material.PETG, 'Branco'),
+  }
 
-  const geek = new Cliente({ nome: 'Loja Geek Natal', contato: 'contato@lojageek.example' })
-  const atelie = new Cliente({ nome: 'Ateliê Casa Verde', contato: '(84) 90000-0001' })
-  const robo = new Cliente({ nome: 'RoboEdu Escola de Robótica', contato: 'compras@roboedu.example' })
-  r.clientes.salvar(geek, atelie, robo)
+  const peca = (nome: string, mat: Material, dim: [number, number, number], min: number, cores: [string, number][], trocas: number, preco: number) =>
+    new Peca({
+      nome, dimensoes: { x: dim[0], y: dim[1], z: dim[2] }, tempoBaseMin: min, materialExigido: mat,
+      gramasPorCor: cores.map(([cor, gramas]) => ({ cor, gramas })), trocasDeCor: trocas, precoCentavos: preco,
+    })
+  const p = {
+    polvo: peca('Polvo articulado', Material.PLA, [120, 80, 40], 150, [['Vermelho', 40], ['Amarelo', 30], ['Azul', 25]], 6, 3500),
+    dragao: peca('Dragão flexi', Material.PLA, [200, 60, 30], 220, [['Verde', 50], ['Dourado', 20], ['Amarelo', 10], ['Vermelho', 10]], 9, 5500),
+    suporte: peca('Suporte de headset', Material.PETG, [180, 95, 210], 250, [['Preto', 142], ['Laranja', 38]], 12, 7000),
+    tubarao: peca('Tubarão flexi', Material.PLA, [160, 50, 30], 120, [['Azul', 45], ['Prata', 15]], 4, 3000),
+    organizador: peca('Organizador de gaveta', Material.PLA, [200, 120, 60], 210, [['Bege', 110]], 0, 4500),
+    vaso: peca('Vaso voronoi', Material.PETG, [150, 150, 200], 300, [['Laranja', 95]], 0, 6500),
+    chaveiro: peca('Chaveiro letreiro', Material.PLA, [60, 20, 4], 20, [['Laranja', 8]], 0, 900),
+    caranguejo: peca('Caranguejo articulado', Material.PLA, [140, 100, 30], 130, [['Vermelho bombeiro', 35], ['Marrom', 10]], 3, 3200),
+    engrenagem: peca('Engrenagem PETG', Material.PETG, [60, 60, 20], 90, [['Cinza', 40]], 0, 3500),
+    porta: peca('Porta-lápis', Material.PETG, [90, 90, 110], 140, [['Branco', 70]], 0, 2800),
+  }
+  r.pecas.salvar(...Object.values(p))
 
-  // Histórico: um pedido já entregue, com uma falha no caminho, para os relatórios
-  const antigo = sv.pedidos.criar(admin, { clienteId: geek.id, prazo: dias(-2), itens: [{ pecaId: suporte.id, quantidade: 1 }] })
-  const [t0] = sv.pedidos.gerarTrabalhos(admin, antigo.id)
-  const carretelPreto = [{ cor: 'Preto', filamentoId: plaPreto.id }]
-  sv.trabalhos.iniciar(admin, t0.id, { impressoraId: ender1.id, carreteis: carretelPreto })
-  sv.trabalhos.falhar(admin, t0.id, { motivo: MotivoFalha.DESCOLOU_DA_MESA, progressoPct: 30 })
+  const c = {
+    tramas: new Cliente({ nome: 'Estúdio Tramas', contato: 'contato@estudiotramas.example' }),
+    atlantico: new Cliente({ nome: 'Colégio Atlântico', contato: 'compras@atlantico.example' }),
+    mare: new Cliente({ nome: 'Loja Maré Alta', contato: '(84) 90000-0002' }),
+    ana: new Cliente({ nome: 'Ana Beatriz Lima', contato: '(84) 90000-0003' }),
+    geek: new Cliente({ nome: 'Loja Geek Natal', contato: 'contato@lojageek.example' }),
+  }
+  r.clientes.salvar(...Object.values(c))
+
+  const pedido = (cliente: Cliente, prazoDias: number, itens: [Peca, number][]) =>
+    sv.pedidos.criar(admin, { clienteId: cliente.id, prazo: dias(prazoDias), itens: itens.map(([pc, quantidade]) => ({ pecaId: pc.id, quantidade })) })
+  const proximo = (pd: { id: string }, pc: Peca) =>
+    r.trabalhos
+      .listar()
+      .filter((t) => t.pedidoId === pd.id && t.pecaId === pc.id && t.status === StatusTrabalho.NA_FILA)
+      .sort((a, b) => a.numero - b.numero)[0]
+  /** Inicia o próximo trabalho da peça e recua o início para mostrar o progresso. */
+  const iniciar = (pd: { id: string }, pc: Peca, impressora: string, carreteis: Filamento[], pct = 0) => {
+    const t = proximo(pd, pc)
+    sv.trabalhos.iniciar(admin, t.id, {
+      impressoraId: imp(impressora).id,
+      carreteis: pc.gramasPorCor.map((g, i) => ({ cor: g.cor, filamentoId: carreteis[i].id })),
+    })
+    if (pct > 0) {
+      const salvo = r.trabalhos.buscar(t.id)
+      salvo.inicio = new Date(Date.now() - (salvo.tempoEstimadoMin ?? 0) * (pct / 100) * 60_000).toISOString()
+      r.trabalhos.salvar(salvo)
+    }
+    return t
+  }
+  const restaurarHoras = (...nomes: string[]) => {
+    const lista = nomes.map((nome) => {
+      const i = r.impressoras.buscar(imp(nome).id)
+      i.horasDesdeManutencao = HORAS[nome]
+      return i
+    })
+    r.impressoras.salvar(...lista)
+  }
+
+  // Histórico: pedido entregue com uma falha no caminho
+  const antigo = pedido(c.geek, -3, [[p.organizador, 1]])
+  sv.pedidos.gerarTrabalhos(admin, antigo.id)
+  const t0 = iniciar(antigo, p.organizador, 'KX-09', [f.bege])
+  sv.trabalhos.falhar(admin, t0.id, { motivo: MotivoFalha.DESCOLOU_DA_MESA, progressoPct: 35 })
   sv.trabalhos.reenfileirar(admin, t0.id)
-  sv.trabalhos.iniciar(admin, t0.id, { impressoraId: ender1.id, carreteis: carretelPreto })
+  iniciar(antigo, p.organizador, 'KX-09', [f.bege])
   sv.trabalhos.concluirImpressao(admin, t0.id)
   sv.trabalhos.finalizar(admin, t0.id)
   sv.pedidos.entregar(admin, antigo.id)
 
-  // Pedidos em andamento para a apresentação
-  const p1 = sv.pedidos.criar(admin, {
-    clienteId: robo.id, prazo: dias(2),
-    itens: [{ pecaId: engrenagem.id, quantidade: 2 }, { pecaId: capa.id, quantidade: 1 }],
-  })
-  sv.pedidos.gerarTrabalhos(admin, p1.id)
+  // Pedidos em andamento
+  const tramas = pedido(c.tramas, 1, [[p.organizador, 4]])
+  const atlantico = pedido(c.atlantico, 2, [[p.suporte, 6], [p.engrenagem, 2]])
+  const mare = pedido(c.mare, 3, [[p.polvo, 8], [p.dragao, 6]])
+  const ana = pedido(c.ana, 4, [[p.tubarao, 4], [p.caranguejo, 3]])
+  const chaveiros = pedido(c.mare, 7, [[p.chaveiro, 12]])
+  const portas = pedido(c.tramas, 8, [[p.porta, 4]])
+  pedido(c.atlantico, 9, [[p.vaso, 2]])
+  for (const pd of [tramas, atlantico, mare, ana, chaveiros, portas]) sv.pedidos.gerarTrabalhos(admin, pd.id)
 
-  const p2 = sv.pedidos.criar(admin, {
-    clienteId: geek.id, prazo: dias(3),
-    itens: [{ pecaId: suporte.id, quantidade: 2 }, { pecaId: chaveiro.id, quantidade: 3 }],
-  })
-  const trabalhosP2 = sv.pedidos.gerarTrabalhos(admin, p2.id)
-  const chaveiroJob = trabalhosP2.find((t) => t.pecaId === chaveiro.id)!
-  sv.trabalhos.iniciar(admin, chaveiroJob.id, {
-    impressoraId: bambu.id,
-    carreteis: [{ cor: 'Preto', filamentoId: plaPreto.id }, { cor: 'Branco', filamentoId: plaBranco.id }],
-  })
+  // Terceira falha: trabalho cancelado e pedido sinalizado para revisão (RN10)
+  const tub = proximo(ana, p.tubarao)
+  for (let i = 1; i <= 3; i++) {
+    iniciar(ana, p.tubarao, 'KX-06', [f.azul, f.prata])
+    sv.trabalhos.falhar(admin, tub.id, { motivo: i === 2 ? MotivoFalha.ENTUPIMENTO : MotivoFalha.DESCOLOU_DA_MESA, progressoPct: 15 + i * 5 })
+    if (i < 3) sv.trabalhos.reenfileirar(admin, tub.id)
+  }
 
-  sv.pedidos.criar(admin, { clienteId: atelie.id, prazo: dias(7), itens: [{ pecaId: vaso.id, quantidade: 2 }] })
+  // Um trabalho que falhou e espera reenfileirar
+  const dragaoFalho = iniciar(mare, p.dragao, 'A1-02', [f.verde, f.dourado, f.amarelo, f.vermelho])
+  sv.trabalhos.falhar(admin, dragaoFalho.id, { motivo: MotivoFalha.DESCOLOU_DA_MESA, progressoPct: 42 })
+
+  // Um em pós-processamento, esperando a inspeção
+  const pos = iniciar(tramas, p.organizador, 'KX-04', [f.bege])
+  sv.trabalhos.concluirImpressao(admin, pos.id)
+  restaurarHoras('KX-09', 'KX-06', 'A1-02', 'KX-04')
+
+  // Imprimindo agora, em pontos diferentes do progresso
+  iniciar(tramas, p.organizador, 'KX-07', [f.bege], 88)
+  iniciar(atlantico, p.suporte, 'KX-03', [f.petgPreto, f.petgLaranja], 58)
+  iniciar(atlantico, p.suporte, 'C5-01', [f.petgPreto, f.petgLaranja], 51)
+  iniciar(mare, p.polvo, 'KX-01', [f.vermelho, f.amarelo, f.azul], 70)
+  iniciar(mare, p.polvo, 'KX-08', [f.vermelho, f.amarelo, f.azul], 59)
+  iniciar(mare, p.polvo, 'A1-03', [f.vermelho, f.amarelo, f.azul], 40)
+  iniciar(mare, p.dragao, 'KX-02', [f.verde, f.dourado, f.amarelo, f.vermelho], 35)
+  iniciar(mare, p.dragao, 'KX-13', [f.verde, f.dourado, f.amarelo, f.vermelho], 81)
+  iniciar(ana, p.tubarao, 'KX-06', [f.azul, f.prata], 29)
+  iniciar(ana, p.tubarao, 'A1-04', [f.azul, f.prata], 93)
+  iniciar(ana, p.caranguejo, 'KX-14', [f.bombeiro, f.marrom], 22)
+  iniciar(chaveiros, p.chaveiro, 'KX-12', [f.laranja], 46)
+  iniciar(chaveiros, p.chaveiro, 'M-01', [f.laranja], 75)
+  iniciar(chaveiros, p.chaveiro, 'M-03', [f.laranjaB], 33)
+  iniciar(portas, p.porta, 'A1-01', [f.petgBranco], 64)
+}
+
+/**
+ * Estoque real de filamento, um carretel de 1 kg por linha. Marca e custo por kg
+ * vêm do histórico de compras; carretel fechado começa sem data de abertura
+ * e PETG começa sem secagem registrada.
+ */
+const ESTOQUE_PLA: [string, number, string, number][] = [
+  ['Verde', 5, 'Voolt3D', 10965],
+  ['Verde oliva', 2, 'Nacional', 10965],
+  ['Vermelho', 5, 'Nacional', 10965],
+  ['Vermelho bombeiro', 5, 'Nacional', 10965],
+  ['Prata', 5, 'Sunlu Silk', 11900],
+  ['Azul', 3, 'Voolt3D Silk', 11990],
+  ['Amarelo', 10, 'Nacional', 10965],
+  ['Laranja', 10, 'Sunlu', 10925],
+  ['Bege', 5, 'Voolt3D Velvet', 12790],
+  ['Dourado', 3, 'Sunlu Silk', 11900],
+  ['Marrom', 3, 'Nacional', 10965],
+]
+const ESTOQUE_PETG: [string, number, string, number][] = [
+  ['Laranja', 20, 'Genérico', 6630],
+  ['Amarelo', 20, 'Premium', 5898],
+  ['Verde', 10, 'Sufilanex', 6398],
+  ['Branco', 20, 'Masterprint', 5990],
+  ['Preto', 10, 'Print Pulse', 5690],
+  ['Cinza', 10, 'Print Pulse', 5690],
+  ['Marrom', 10, 'Genérico', 8029],
+  ['Caucasiano', 10, 'Masterprint Skin', 7628],
+]
+
+export function criarEstoque(): Filamento[] {
+  let numero = 1
+  const lista: Filamento[] = []
+  for (const [cor, qtd, marca, custo] of ESTOQUE_PLA) {
+    for (let i = 0; i < qtd; i++) {
+      lista.push(new FilamentoPLA({ numero: numero++, marca, cor, pesoRestanteG: 1000, custoKgCentavos: custo, diasMaxAberto: 60 }))
+    }
+  }
+  for (const [cor, qtd, marca, custo] of ESTOQUE_PETG) {
+    for (let i = 0; i < qtd; i++) {
+      lista.push(new FilamentoPETG({ numero: numero++, marca, cor, pesoRestanteG: 1000, custoKgCentavos: custo, horasValidadeSecagem: 48, tempBicoMin: 230 }))
+    }
+  }
+  return lista
 }
