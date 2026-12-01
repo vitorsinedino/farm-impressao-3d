@@ -458,8 +458,8 @@ export function Tabela({ cabecalho, children, alinharDireita = [] }: { cabecalho
       : linha,
   )
   return (
-    <table className="block w-full border-collapse text-left text-sm sm:table">
-      <thead className="hidden sm:table-header-group">
+    <table className="block w-full border-collapse text-left text-sm xl:table">
+      <thead className="hidden xl:table-header-group">
         <tr className="text-[11px] uppercase tracking-[.05em] text-apagado">
           {cabecalho.map((c, i) => (
             <th key={i} className={`border-b-2 border-linha px-2 py-2 font-bold whitespace-nowrap ${alinharDireita.includes(i) ? 'text-right' : ''}`}>
@@ -468,7 +468,7 @@ export function Tabela({ cabecalho, children, alinharDireita = [] }: { cabecalho
           ))}
         </tr>
       </thead>
-      <tbody className="block space-y-2 sm:table-row-group sm:space-y-0 [&>tr]:block [&>tr]:rounded-md [&>tr]:border [&>tr]:border-linha [&>tr]:p-2 sm:[&>tr]:table-row sm:[&>tr]:rounded-none sm:[&>tr]:border-0 sm:[&>tr]:p-0">
+      <tbody className="block space-y-2 xl:table-row-group xl:space-y-0 [&>tr]:block [&>tr]:rounded-md [&>tr]:border [&>tr]:border-linha [&>tr]:p-2 xl:[&>tr]:table-row xl:[&>tr]:rounded-none xl:[&>tr]:border-0 xl:[&>tr]:p-0">
         {linhas}
       </tbody>
     </table>
@@ -479,7 +479,7 @@ export function Td({ children, className = '', rotulo: r, direita }: { children?
   return (
     <td
       data-rotulo={r || undefined}
-      className={`flex min-w-0 items-center justify-between gap-3 px-1 py-1 text-right break-words sm:table-cell sm:h-11 sm:border-b sm:border-linha sm:px-2 sm:py-1.5 sm:align-middle ${direita ? 'sm:text-right' : 'sm:text-left'} ${r ? 'before:shrink-0 before:text-xs before:font-bold before:text-apagado before:content-[attr(data-rotulo)] sm:before:content-none' : 'justify-end'} ${className}`}
+      className={`flex min-w-0 items-center justify-between gap-3 px-1 py-1 text-right break-words xl:table-cell xl:h-11 xl:border-b xl:border-linha xl:px-2 xl:py-1.5 xl:align-middle ${direita ? 'xl:text-right' : 'xl:text-left'} ${r ? 'before:shrink-0 before:text-xs before:font-bold before:text-apagado before:content-[attr(data-rotulo)] xl:before:content-none' : 'justify-end'} ${className}`}
     >
       <div className="min-w-0">{children}</div>
     </td>

@@ -174,7 +174,7 @@ function FormPeca({ inicial, aoSalvar, aoCancelar }: { inicial: any; aoSalvar: (
                 aria-label={`Gramas da cor ${i + 1}`}
                 type="number"
                 placeholder="g"
-                className="w-24 shrink-0"
+                className="!w-24 shrink-0"
                 value={g.gramas}
                 onChange={(e) => set('gramasPorCor', f.gramasPorCor.map((x: any, j: number) => (j === i ? { ...x, gramas: Number(e.target.value) } : x)))}
               />

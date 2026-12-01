@@ -30,13 +30,15 @@
   --shadow-menu: 1px 0 3px rgba(16, 24, 40, 0.1);
 }
 
-html { -webkit-text-size-adjust: 100%; }
-body { min-height: 100vh; min-height: 100dvh; }
-a { color: var(--color-primaria-texto); }
-a:hover { color: #0d47a1; }
-
-/* Inputs com 16px evitam o zoom automático do iOS */
-input, select, textarea { font-size: 16px; }
+/* Na camada base, para as classes utilitárias (menu, botões) poderem sobrescrever */
+@layer base {
+  html { -webkit-text-size-adjust: 100%; }
+  body { min-height: 100vh; min-height: 100dvh; }
+  a { color: var(--color-primaria-texto); }
+  a:hover { color: #0d47a1; }
+  /* Inputs com 16px evitam o zoom automático do iOS */
+  input, select, textarea { font-size: 16px; }
+}
 
 .listras {
   background: repeating-linear-gradient(-45deg, #1976d2 0 8px, #2f8be6 8px 16px);
