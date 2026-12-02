@@ -351,22 +351,3 @@ O Railway roda `npm install` e `npm run build`, e inicia o servidor direto com `
 
 ## Roteiro da apresentação
 
-O roteiro completo, passo a passo e ligado aos critérios de avaliação, está em [docs/ROTEIRO_APRESENTACAO.md](docs/ROTEIRO_APRESENTACAO.md). Ele segue a ordem pedida na atividade:
-
-1. **Diagrama:** `docs/uml.png` (18 classes, 3 hierarquias, composições, multiplicidades e visibilidade) e `docs/estados.png`.
-2. **Sistema funcionando:** painel e alertas, `FilamentoUmidoError` ao vivo, impressoras bloqueadas por regra, ciclo do trabalho (concluir, aprovar, falhar, reenfileirar), desconto acima do limite, cancelamento em cascata, manutenção, perfis Administrador e Operador e relatórios.
-3. **Situações de risco:** as 5 da tabela acima, com a demonstração ao vivo do operador desativado.
-4. **Código:** `TrabalhoImpressao`, `Filamento`, `Impressora`, `Usuario`, exceções, `JsonRepositorio`, serviços e `npm test`.
-
-## Lista de verificação da entrega
-
-- [x] README com nome, matrícula e link do repositório
-- [x] Instruções para rodar localmente
-- [x] Regras de negócio não implementadas
-- [x] 5 situações de risco
-- [x] Roteiro da apresentação (`docs/ROTEIRO_APRESENTACAO.md`)
-- [x] Diagrama UML com todas as classes, relações e multiplicidades
-- [x] Usuários de demonstração (um Administrador e um Operador) e dados iniciais
-- [x] Sistema no ar no Railway e plano B rodando local
-- [ ] Código-fonte zipado e enviado no SIGAA
-- [ ] Nome registrado na planilha do professor
