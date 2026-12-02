@@ -348,6 +348,3 @@ railway domain
 ```
 
 O Railway roda `npm install` e `npm run build`, e inicia o servidor direto com `node dist/server/index.js` (variável `RAILPACK_START_CMD` e `railway.json`). Sem o `npm` no meio, o sinal SIGTERM que o Railway manda ao trocar de versão chega ao servidor, que encerra limpo; com o `npm start` a versão antiga aparecia como "crashed". Plano B na apresentação: rodar local com `npm install && npm start`.
-
-## Roteiro da apresentação
-
