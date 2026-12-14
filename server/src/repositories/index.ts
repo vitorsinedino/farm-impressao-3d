@@ -10,11 +10,27 @@ import {
   TrabalhoImpressao,
   Usuario,
 } from '../domain/index.js'
-import { JsonRepositorio } from './JsonRepositorio.js'
+import { JsonRepositorio, type Entidade, type Repositorio } from './JsonRepositorio.js'
 
 export * from './JsonRepositorio.js'
 
-export function criarRepositorios(dataDir: string) {
+type Repo<T extends Entidade> = Repositorio<T> & { vazio(): boolean }
+
+/** Os 9 repositórios da aplicação. Quem usa não sabe se por trás há arquivos JSON ou PostgreSQL. */
+export interface Repositorios {
+  usuarios: Repo<Usuario>
+  impressoras: Repo<Impressora>
+  filamentos: Repo<Filamento>
+  pecas: Repo<Peca>
+  clientes: Repo<Cliente>
+  pedidos: Repo<Pedido>
+  trabalhos: Repo<TrabalhoImpressao>
+  manutencoes: Repo<Manutencao>
+  falhas: Repo<RegistroFalha>
+}
+
+/** Persistência padrão: um arquivo JSON por coleção em dataDir. */
+export function criarRepositoriosJson(dataDir: string): Repositorios {
   const arq = (nome: string) => join(dataDir, `${nome}.json`)
   return {
     usuarios: new JsonRepositorio<Usuario>(arq('usuarios'), 'Usuário', Usuario.fromJSON),
@@ -29,4 +45,4 @@ export function criarRepositorios(dataDir: string) {
   }
 }
 
-export type Repositorios = ReturnType<typeof criarRepositorios>
+export const criarRepositorios = criarRepositoriosJson
