@@ -7,13 +7,13 @@ import { criarApp } from '../src/app.js'
 import { DEMO_ADMIN, DEMO_OPERADOR } from '../src/seed.js'
 
 let dir: string
-let app: ReturnType<typeof criarApp>['app']
+let app: Awaited<ReturnType<typeof criarApp>>['app']
 let admin: ReturnType<typeof request.agent>
 let operador: ReturnType<typeof request.agent>
 
 beforeAll(async () => {
   dir = mkdtempSync(join(tmpdir(), 'farm3d-'))
-  app = criarApp({ dataDir: dir }).app
+  app = (await criarApp({ dataDir: dir })).app
   admin = request.agent(app)
   operador = request.agent(app)
   await admin.post('/api/auth/login').send({ email: DEMO_ADMIN.email, senha: DEMO_ADMIN.senha }).expect(200)
@@ -108,11 +108,11 @@ describe('API', () => {
     await admin.put(`/api/usuarios/${op.id}`).send({ ativo: true }).expect(200)
   })
 
-  it('persistência: JSON corrompido é recuperado do backup (risco 3)', () => {
+  it('persistência: JSON corrompido é recuperado do backup (risco 3)', async () => {
     const arquivo = join(dir, 'pedidos.json')
     const antes = JSON.parse(readFileSync(arquivo, 'utf8')).length
     writeFileSync(arquivo, '[{"id": "corrompido"')
-    const { repos } = criarApp({ dataDir: dir })
+    const { repos } = await criarApp({ dataDir: dir })
     expect(repos.pedidos.listar().length).toBe(antes)
   })
 })
